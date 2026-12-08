@@ -88,6 +88,7 @@ Then:
 
 - **Change a shared skill in the baseline**, never in the repo: the next update would undo it. A rule that's only right for one project goes in its `project` skill, which wins. The `guidelines` skill tells the agent this too.
 - **The update PR** lists the baseline's commits to your skills since the last update, which it keeps track of in `.agents/skills/.baseline`. A diff that undoes something means someone edited a shared skill in the repo.
+- **Your CI may call a shared skill's script** (`node .agents/skills/site-audit/seo-check.mjs dist`). So in the baseline, a script keeps its name, path and arguments; a breaking change gets a new name rather than a rename. The sync checks this too: it fails, naming the workflow and the path, when a path under `.agents/skills/` in your `.github/workflows/` would no longer exist after the update.
 - A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
 - `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
 

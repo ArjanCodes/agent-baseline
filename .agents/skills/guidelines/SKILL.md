@@ -74,6 +74,9 @@ the shared ones (often `.github/workflows/shared-skills.yml`).
   maintainer: it's another repo); one only right here goes in the
   `project` skill. The `project` skill and the repo's own skills are
   never shared.
+- **A shared skill's scripts may run in a repo's CI**, so in the baseline
+  a script keeps its name, path and arguments. A breaking change gets a
+  new name, not a rename.
 - **The update PR** ("Update the shared skills") comes once a day when the
   baseline changed. Check it doesn't clash with the `project` skill, and
   merge when the maintainer asks. A diff that undoes something means a
