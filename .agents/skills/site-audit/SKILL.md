@@ -21,13 +21,9 @@ problem.
 
 ## Setup
 
-Build the site and serve the build the way the host does, and keep tool
-output in a temp folder, not the repo:
-
-```sh
-<build command>
-<preview command>          # serves the build on <local url>
-```
+Build the site and serve the build the way the host does, with the
+commands under "Website" in the `project` skill, and keep tool output in a
+temp folder, not the repo.
 
 Run the server in the background and stop it afterwards. The examples
 below use `http://localhost:4321` and a build in `dist/`: use your own.
@@ -129,7 +125,7 @@ Headers come from the host, so check the live site or a preview deploy,
 not the local one:
 
 ```sh
-curl -sI https://<your domain>/
+curl -sI https://<the live site>/
 ```
 
 Look for `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
