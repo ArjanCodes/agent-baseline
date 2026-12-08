@@ -1,6 +1,6 @@
 ---
 name: housekeeping
-description: Review and tidy code before finishing development work in this repo — simplicity, performance, unused code and dependencies, design (coupling, cohesion, DRY, KISS, YAGNI, single responsibility), security, one consistent look in the UI (shared controls, colours, sizes, states, wording). Run the short pass before finishing any change (before saying it's done, committing or opening a PR); run the full pass when asked for housekeeping or a cleanup, or on a weekly schedule: it changes nothing and files issues, and also checks for updates, known vulnerabilities, stale suppressions and stale skills.
+description: Review and tidy code before finishing development work in this repo — simplicity, performance, unused code and dependencies, design, security, and (through ui-consistency) the look of the UI. Run the short pass before finishing any change (before saying it's done, committing or opening a PR); run the full pass when asked for housekeeping or a cleanup, or on a weekly schedule: it changes nothing and files issues, and also checks for updates, known vulnerabilities, stale suppressions and stale skills.
 ---
 
 # Housekeeping
@@ -11,8 +11,11 @@ skill instead of keeping their own.
 ## When
 
 - **Short pass:** before finishing any development work: before saying it's
-  done, committing, or opening a PR. Look at the change (`git diff main`)
-  and the code right around it, not the whole repo.
+  done, committing, or opening a PR. Look at the change and the code
+  right around it, not the whole repo: `git diff $(git merge-base HEAD
+  origin/main)` (local `main` is often behind, and would show other
+  people's work too). Then run the checks: the commands under "Checks" in
+  the `project` skill, for the parts you touched.
 - **Full pass:** when asked for housekeeping or a cleanup, and on a
   schedule (see "Running it on a schedule"). Same questions, over a
   folder, a module or the whole repo, and then "Upkeep" below. For a
@@ -96,44 +99,12 @@ tidy" is a fine answer.
    - **Updates and releases:** the workflows in `.github/workflows/`, and
      their secrets and permissions.
 
-   A security problem never gets a public issue. One you can't fix in
-   this change, and every one the full pass finds, goes only in your
-   summary, so the maintainer decides where it goes.
+   One you can't fix in this change, and every one the full pass finds,
+   goes only in your summary ("Security problems" in the `guidelines`
+   skill).
 8. **One look.** Does the change touch what a person sees (a stylesheet,
-   a component, a label)? Then compare it with the nearest thing of the
-   same kind: another menu, dialog, row or button. Otherwise there is
-   nothing to do here.
-   - **A control that exists already:** does the new code style again what
-     a shared control or class does? Use that.
-   - **Colours:** a variable or token of the theme, never a colour written
-     out in a rule. A shadow is a colour too.
-   - **The same kind of thing, the same values:** corner radius, font size
-     and weight, padding and gaps, shadow, how long a transition takes,
-     icon size. The value most used for that kind of thing is the
-     standard, and a value of its own (0.15s beside 0.12s) needs a reason.
-   - **States:** hover, keyboard focus, disabled and selected, as its
-     neighbours have them.
-   - **Motion:** the same kind of thing appears and leaves the same way,
-     in the same time.
-   - **Waiting:** something that's usually quick doesn't flash a spinner;
-     something that takes long says what it's waiting for, never just
-     "Working…".
-   - **Both themes:** does it read in light and in dark? A value that
-     only suits one of them is a variable missing.
-   - **Words:** labels in sentence case, "…" as one character, and the
-     same word for the same thing everywhere.
-   - **Errors:** a message says what couldn't be done, then why.
-
-   A diff shows values, not how they look together. When the change is
-   about looks, look at it, in both themes.
-
-   In the full pass, count what the stylesheets and components use (font
-   sizes and weights, radii, shadows, transitions, icon sizes, colours
-   written out) and read the tail of each list, where the odd ones are.
-   Look at where a value is used before calling it stray: some are meant
-   (a round avatar). The stray ones go in one issue together. Moving a
-   whole kind of value to a shared variable, or anything that changes how
-   a screen looks at a glance, gets an issue of its own.
+   a component, a label)? Then ask the questions of the `ui-consistency`
+   skill. Otherwise there is nothing to do here.
 
 ## Upkeep
 
@@ -215,11 +186,6 @@ nightly `unattended-work` run, so that run picks up the new issues.
 - With nobody watching, the summary is the only place for security
   problems and the other things meant for the maintainer: send it where
   they'll read it.
-
-## Checks
-
-The commands are under "Checks" in the `project` skill. Run the ones for
-the parts you touched. CI runs them too.
 
 ## Report
 
