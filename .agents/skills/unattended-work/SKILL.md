@@ -47,8 +47,10 @@ one of these, and it stays small (about 100 changed lines, not counting
 the lockfile and tests):
 
 1. **Dependency updates within the current major**: the patch and minor
-   updates taken together, following "Upkeep" in the `housekeeping` skill.
-   Pinned packages stay exact.
+   updates taken together, as the `housekeeping` issue lists them. Look
+   for newer versions first, as the list may be a few days old. An update
+   also moves what the package itself depends on, so run every check,
+   even for a patch. Pinned packages stay exact.
 2. **Typos and grammar** in the docs, the README, the skills or the text
    the software shows, where the meaning doesn't change.
 3. **Broken links**: a dead link fixed to point at the page it was clearly

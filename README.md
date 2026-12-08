@@ -10,7 +10,7 @@ This is the setup I use in my own projects, with the project-specific parts take
 | --- | --- |
 | `AGENTS.md` | Points any agent at the skills. |
 | `.agents/skills/guidelines` | How the work goes: a worktree per job, existing dependencies first, issues, merging, writing down lessons and gotchas. |
-| `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a full pass for upkeep. |
+| `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
 | `.agents/skills/architecture` | Writing and updating `docs/architecture.md` (text and Mermaid diagrams, from the code), and reviewing the design for improvements. |
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
 | `.agents/skills/site-audit` | Measuring a built website: speed, accessibility, SEO, broken links and security headers. |
@@ -48,9 +48,10 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 3. How a release is made, or delete the `release` skill.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill.
-6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the section and the `unattended-work` skill.
-7. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
-8. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge` and `gh label create housekeeping`. If every PR should wait for you, delete the section and the `unattended-work` skill.
+7. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
+8. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
+9. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
 
 ## Keep the skills up to date
 
