@@ -50,7 +50,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 3. How a release is made, or delete the `release` skill.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill. If it has no UI, delete the `ui-consistency` skill.
-6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section and the `unattended-work` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge`, `gh label create too-big` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also delete the `unattended-work` skill.
 7. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
 8. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
 9. Start working. When the agent gets something wrong and would again, add a line under "Gotchas" in the `project` skill.
@@ -97,7 +97,7 @@ Then:
 - The code is on GitHub and the agent can use the `gh` CLI.
 - CI runs on every pull request.
 - Pushing a version tag makes a release.
-- You review the work and try it before a PR is opened. The agent merges the PR once CI passes. The one exception is the small, low-risk work that `unattended-work` approves in advance.
+- You review the work and try it before a PR is opened. The agent merges the PR once CI passes. The one exception is unattended work: nightly runs take small issues and open a PR for each, merging only the low-risk work that `unattended-work` approves in advance and leaving the rest for your review.
 
 ## How one change goes
 

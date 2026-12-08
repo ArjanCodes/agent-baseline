@@ -133,9 +133,9 @@ the reasons for it, and changes to it, are dated entries in
 
 - **The maintainer approves the work first.** When the work is done, say
   so and stop; they review and try it. Open a PR only when asked.
-- **The one exception** is unattended work in the categories the
-  `unattended-work` skill approves in advance, or on an issue labelled
-  `automerge`.
+- **The one exception** is unattended work: the `unattended-work` skill
+  opens a PR for each issue it takes, and merges only the categories it
+  approves in advance, or an issue labelled `automerge`.
 - **Once you've opened a PR you were asked for,** watch it and merge it
   when every check passes, without asking again: `gh pr merge <number>
   --merge --delete-branch` (a merge commit, which the `release` skill
