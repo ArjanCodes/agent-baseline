@@ -139,7 +139,10 @@ piece of code. Each finding becomes an issue, as "Filing issues" says.
    file, function or setting it names still exist? The ones that aren't,
    and the ones that say the same thing, go in an issue. One in a shared
    skill (see "Shared skills" in the `guidelines` skill) belongs to the
-   baseline repo: name it in the summary instead.
+   baseline repo: name it in the summary instead. And does every section
+   one skill sends the reader to still exist?
+   `sh .agents/skills/housekeeping/check-skill-refs.sh` lists the ones
+   that don't.
 5. **Architecture.** When `docs/architecture.md` exists and the code
    changed since the commit it names, open an issue to bring it up to
    date with the `architecture` skill (job 1, "Updating").
