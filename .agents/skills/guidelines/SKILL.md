@@ -90,6 +90,9 @@ lists the shared ones (often in `.github/workflows/shared-skills.yml`).
   the `project` skill, and merge it when the maintainer asks, like any
   other PR. A diff that undoes something means a shared skill was edited
   here: move that edit as above before merging.
+- **No workflow yet?** When this repo has these skills but nothing calls
+  `sync-skills.yml`, its copies never get the baseline's improvements:
+  suggest setting it up to the maintainer, once. Don't add it unasked.
 - To start sharing in a repo that has its own copies, follow the
   baseline's README ("Keep the skills up to date"): the project's own
   parts move to the `project` skill first, then the copies are replaced.

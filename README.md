@@ -27,7 +27,7 @@ Two files exist only for tools that look in their own place: `.claude/skills` is
 
 The quickest way is to ask your agent, from inside your own repo:
 
-> Copy the skills from https://github.com/ArjanCodes/agent-baseline into this repo and fill in the `project` skill for this work. See what you need to keep of the skills that are already there, and put it in `project`.
+> Copy the skills from https://github.com/ArjanCodes/agent-baseline into this repo and fill in the `project` skill for this work. See what you need to keep of the skills that are already there, and put it in `project`. Then set up the workflow that keeps the shared skills up to date, as its README says under "Keep the skills up to date".
 
 Or do it by hand:
 
@@ -47,7 +47,8 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 3. How a release is made, or delete the `release` skill.
 4. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill.
 5. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the section and the `unattended-work` skill.
-6. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
+6. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
+7. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
 
 ## Keep the skills up to date
 
