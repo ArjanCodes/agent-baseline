@@ -47,7 +47,7 @@ Start from the places the `project` skill names. Without them, look for:
   Name the ones that shape the design, not every package.
 - **Build and release:** `.github/workflows/`, build configuration, the
   "Release" section of the `project` skill.
-- **The docs:** `README.md`, the other files in `docs/`, `SECURITY.md`,
+- **The docs:** `README.md`, the other files in `docs/`, `SECURITY.md` if any,
   the gotchas in the `project` skill.
 
 For a whole-repo read, fan the reading out (an agent per part) only when
@@ -89,8 +89,8 @@ true; link to a design doc for detail instead of repeating it.
 7. **Concurrency:** the processes, threads or workers, the locks, and how
    they hear of each other's changes.
 8. **Security boundaries:** what each part, user or outside program may
-   reach, briefly, pointing to `SECURITY.md` and the security questions
-   in the `housekeeping` and `project` skills.
+   reach, briefly, pointing to `SECURITY.md` if there is one and to the
+   security questions in the `housekeeping` and `project` skills.
 9. **Build and release:** how it is built, tested in CI and shipped.
 10. **Known limits:** what the design doesn't do yet or does on purpose
     in a simple way, as facts, with a link to the roadmap item or decision.
@@ -214,5 +214,5 @@ answers by the questions above, and say for each question with nothing to
 suggest that you found nothing. When the design holds up, say so plainly:
 "no changes needed" is a good result, not a failure.
 
-Security problems follow `SECURITY.md`: describe them to the maintainer,
-never in a public issue.
+A security problem goes only to the maintainer, never in a public issue
+("Security problems" in the `guidelines` skill).

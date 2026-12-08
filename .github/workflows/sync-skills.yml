@@ -65,10 +65,20 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$branch"
           git add -A -- "${paths[@]}"
+
+          # An open PR that already holds these skills needs no new push:
+          # pushing anyway would add the same commit to it every day.
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
+          if [ -n "$pr" ] && git fetch -q --depth=1 origin "$branch" &&
+            git diff --cached --quiet FETCH_HEAD -- "${paths[@]}"; then
+            echo "PR #$pr already holds these skills."
+            exit 0
+          fi
+
           git commit -m "Update the shared skills from $BASELINE@$sha"
           git push --force origin "$branch"
 
-          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[]')" ]; then
+          if [ -z "$pr" ]; then
             gh pr create --head "$branch" --title "Update the shared skills" --body "$(cat <<EOF
           The shared skills ($SKILLS) as they are in $BASELINE at $sha.
           What changed there: https://github.com/$BASELINE/commits/$REF/.agents/skills
