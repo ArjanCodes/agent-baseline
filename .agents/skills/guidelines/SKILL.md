@@ -34,6 +34,13 @@ git worktree; nobody edits the main checkout directly.
   main checkout's dependencies may be behind after a pull that added
   packages: install there too.
 
+## Know the design
+
+- When the repo has `docs/architecture.md`, read it before a larger change
+  or before working in a part you don't know: it says what the parts are,
+  where they live and how they talk. Where it and the code disagree, the
+  code wins; fix the document (the `architecture` skill).
+
 ## Code quality: the housekeeping skill
 
 - The rules for simple, well-designed code (shortest solution, KISS, YAGNI,

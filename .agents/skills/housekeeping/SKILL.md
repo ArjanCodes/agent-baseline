@@ -64,6 +64,10 @@ something to show: "nothing to tidy" is a fine answer.
 6. **Easier to work on.** Would a better name, a short comment saying _why_,
    a test for the case just fixed, or a gotcha added to a skill save the
    next person time? Do the docs (READMEs, `docs/`) still match the code?
+   Does the change add, remove or rename a part, a boundary between
+   parts, a stored format or one of the main flows? Then update
+   `docs/architecture.md` in the same change, as the `architecture` skill
+   says (job 1, "Updating").
 7. **Security.** Does the code touch one of these? Then read it as someone
    who wants to misuse it would. Otherwise there is nothing to do here.
 
@@ -155,7 +159,10 @@ piece of code.
    that aren't, and merge the ones that say the same thing. A shared skill
    (see "Shared skills" in the `guidelines` skill) is fixed in the
    baseline repo, not here.
-5. **The repo.** Close issues whose work is done and tick their roadmap
+5. **Architecture.** When `docs/architecture.md` exists and the code
+   changed since the commit it names, bring it up to date with the
+   `architecture` skill (job 1, "Updating").
+6. **The repo.** Close issues whose work is done and tick their roadmap
    items. Delete branches that are merged.
 
 ## Checks

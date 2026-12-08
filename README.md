@@ -1,6 +1,6 @@
 # Agent baseline
 
-A starting point for working with a coding agent: five skills that tell the agent how the work goes in your repo, and one for what your project is. They cover worktrees, issues, PRs, code quality, releases, auditing a website and work that runs without you watching.
+A starting point for working with a coding agent: six skills that tell the agent how the work goes in your repo, and one for what your project is. They cover worktrees, issues, PRs, code quality, releases, documenting and reviewing the architecture, auditing a website and work that runs without you watching.
 
 This is the setup I use in my own projects, with the project-specific parts taken out. The skills name no particular coding agent, so they work with any that can read files and run commands.
 
@@ -11,11 +11,12 @@ This is the setup I use in my own projects, with the project-specific parts take
 | `AGENTS.md` | Points any agent at the skills. |
 | `.agents/skills/guidelines` | How the work goes: a worktree per job, existing dependencies first, issues, merging, writing down lessons and gotchas. |
 | `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a full pass for upkeep. |
+| `.agents/skills/architecture` | Writing and updating `docs/architecture.md` (text and Mermaid diagrams, from the code), and reviewing the design for improvements. |
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
 | `.agents/skills/site-audit` | Measuring a built website: speed, accessibility, SEO, broken links and security headers. |
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
-| `.github/workflows/sync-skills.yml` | Keeps the five shared skills up to date in your repos (see below). |
+| `.github/workflows/sync-skills.yml` | Keeps the six shared skills up to date in your repos (see below). |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
@@ -45,14 +46,15 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 1. At the top, a few lines about what the project is.
 2. Its install, check, update and audit commands, and its own security questions.
 3. How a release is made, or delete the `release` skill.
-4. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill.
-5. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the section and the `unattended-work` skill.
-6. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
-7. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
+4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
+5. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the section and the `unattended-work` skill.
+7. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
+8. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
 
 ## Keep the skills up to date
 
-The five skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
+The six skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
 
 1. Fill in the `project` skill as above. A repo that already adapted the skills moves everything it changed in them into `project` first: the update would undo it. The agent can do this: *"Move what this repo changed in the shared skills into the `project` skill, as the agent-baseline README says."*
 2. Add `.github/workflows/shared-skills.yml`, listing the skills you use:
@@ -69,7 +71,7 @@ The five skills besides `project` are the same in every repo, so they can come f
      sync:
        uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@main
        with:
-         skills: guidelines housekeeping release site-audit unattended-work
+         skills: guidelines housekeeping architecture release site-audit unattended-work
          # baseline: you/your-fork   (default: ArjanCodes/agent-baseline)
        permissions:
          contents: write
