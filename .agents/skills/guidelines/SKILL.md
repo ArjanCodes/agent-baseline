@@ -47,9 +47,11 @@ git worktree; nobody edits the main checkout directly.
   DRY, cohesion, coupling, structure, unused code and dependencies,
   security, one consistent look in the UI) are in the `housekeeping`
   skill. Write code with them in mind from the start.
-- Updating dependencies and checking for known vulnerabilities happen in
-  that skill's full pass ("Upkeep"), by hand: there are no automatic
-  update PRs, apart from the one for the shared skills (below).
+- Outdated dependencies and known vulnerabilities are found in that
+  skill's full pass ("Upkeep"), which changes nothing and files issues.
+  The updates are made from those issues, by hand or in an
+  `unattended-work` run: there are no automatic update PRs, apart from
+  the one for the shared skills (below).
 - **Before finishing any development work** (saying it's done, committing,
   opening a PR), run the housekeeping skill's short pass.
 
