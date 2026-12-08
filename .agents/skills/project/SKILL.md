@@ -56,6 +56,18 @@ Run the ones for the parts you touched. CI runs them too.
 - <Anything this project adds to "Merge without review" or takes out of
   it.>
 
+## Architecture
+
+<!-- For the architecture skill. Delete what it can find on its own. -->
+
+- The parts and where they live: <`apps/web` (the frontend), `server/`
+  (the API), `packages/*` …>.
+- Entry points and boundaries: <`server/main.py`, the routes in
+  `server/api/`, the database schema in `migrations/` …>.
+- The concepts, in the product's words: <account, project, invoice …>.
+- The flows that matter most: <signing in, placing an order …>.
+- Link `docs/architecture.md` from: <`README.md`, under "Development">.
+
 ## Website
 
 <!-- For the site-audit skill. Delete if the project isn't a website. -->
