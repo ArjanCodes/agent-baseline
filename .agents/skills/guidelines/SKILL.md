@@ -122,6 +122,10 @@ work.
 - **The maintainer approves the work first.** When the work is done, say
   so and stop: the maintainer reviews it and tries it. Open a PR only when
   asked for one. Never open a PR and merge it on your own.
+- **The one exception:** work done unattended (scheduled or background
+  runs) in the categories the `unattended-work` skill approves in advance,
+  or on an issue the maintainer labelled `automerge`. Everything else goes
+  back for review.
 - **Then merge it yourself once CI passes:** after opening a PR you were
   asked for, watch it and merge it as soon as all its CI jobs pass,
   without asking again. A PR that triggers no workflow merges right away.
