@@ -33,6 +33,7 @@ jobs:
           repository: ${{ inputs.baseline }}
           ref: ${{ inputs.ref }}
           path: .baseline
+          fetch-depth: 0
           persist-credentials: false
       - name: Copy the skills and open a PR when they changed
         env:
@@ -41,7 +42,7 @@ jobs:
           BASELINE: ${{ inputs.baseline }}
           REF: ${{ inputs.ref }}
         run: |
-          sha=$(git -C .baseline rev-parse --short HEAD)
+          sha=$(git -C .baseline rev-parse HEAD)
           paths=()
           mkdir -p .agents/skills
           for skill in $SKILLS; do
@@ -53,18 +54,29 @@ jobs:
             cp -R ".baseline/.agents/skills/$skill" ".agents/skills/$skill"
             paths+=(".agents/skills/$skill")
           done
-          rm -rf .baseline
 
           if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
             echo "The shared skills are up to date."
             exit 0
           fi
 
+          # .agents/skills/.baseline holds the baseline commit the skills on
+          # main came from, so the PR can list what changed since.
+          record=.agents/skills/.baseline
+          last=$(cat "$record" 2>/dev/null || true)
+          if [ -n "$last" ] && git -C .baseline cat-file -e "$last^{commit}" 2>/dev/null; then
+            changes=$(git -C .baseline log --no-merges --format='- %s (%h)' \
+              "$last..HEAD" -- "${paths[@]}")
+          fi
+          changes=${changes:-"See https://github.com/$BASELINE/commits/$REF/.agents/skills"}
+          echo "$sha" >"$record"
+          rm -rf .baseline
+
           branch=shared-skills
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$branch"
-          git add -A -- "${paths[@]}"
+          git add -A -- "${paths[@]}" "$record"
 
           # An open PR that already holds these skills needs no new push:
           # pushing anyway would add the same commit to it every day.
@@ -75,17 +87,23 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Update the shared skills from $BASELINE@$sha"
+          git commit -m "Update the shared skills from $BASELINE@${sha:0:7}"
           git push --force origin "$branch"
 
-          if [ -z "$pr" ]; then
-            gh pr create --head "$branch" --title "Update the shared skills" --body "$(cat <<EOF
-          The shared skills ($SKILLS) as they are in $BASELINE at $sha.
-          What changed there: https://github.com/$BASELINE/commits/$REF/.agents/skills
+          body=$(cat <<EOF
+          The shared skills ($SKILLS) as they are in $BASELINE at ${sha:0:7}.
+
+          What changed there since the last update:
+
+          $changes
 
           Check that nothing here clashes with the \`project\` skill, then merge.
           A change that undoes something means a shared skill was edited in this
           repo: make that edit in the baseline or in the \`project\` skill instead.
           EOF
-          )"
+          )
+          if [ -z "$pr" ]; then
+            gh pr create --head "$branch" --title "Update the shared skills" --body "$body"
+          else
+            gh pr edit "$pr" --body "$body"
           fi

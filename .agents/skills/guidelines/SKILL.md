@@ -56,6 +56,19 @@ git worktree; nobody edits the main checkout directly.
 - **Before finishing any development work** (saying it's done, committing,
   opening a PR), run the housekeeping skill's short pass.
 
+## Test and try it
+
+- **A change in behaviour gets a test** that fails without it; a bug fix
+  gets one that fails before the fix. Test what the code does through the
+  way it's used, not how it does it inside. No tests only for coverage,
+  or for code with nothing to get wrong. Write them the way the tests
+  already there are written, in the same place.
+- **Try it before saying it's done.** Checks passing isn't the same as
+  working: run the app (as "Run" in the `project` skill says), go through
+  what changed as someone using it would, and look at the result.
+- **Say what you tried** in your summary, and what you couldn't try and
+  why. Never report as working what you haven't seen work.
+
 ## Prefer existing dependencies
 
 - Before adding a dependency, check what's already in use: the project's
