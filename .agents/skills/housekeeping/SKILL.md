@@ -15,8 +15,12 @@ skill instead of keeping their own.
   and the code right around it, not the whole repo.
 - **Full pass:** when asked for housekeeping or a cleanup. Same questions,
   over a folder, a module or the whole repo, and then "Upkeep" below. For
-  a website, a full pass over the whole repo runs the `site-audit` skill
-  too.
+  a website (the `project` skill has a "Website" section), a full pass
+  over the whole repo runs the `site-audit` skill too.
+
+The project's own commands and questions are in the `project` skill
+("Checks", "Upkeep", "Security"); where it says more than this file, it
+wins.
 
 Fix what you find as part of the work when it's small and clearly better.
 Something bigger or out of scope becomes an issue (see "Tracking work in
@@ -63,8 +67,8 @@ something to show: "nothing to tidy" is a fine answer.
 7. **Security.** Does the code touch one of these? Then read it as someone
    who wants to misuse it would. Otherwise there is nothing to do here.
 
-   <!-- Replace this list with the places where your project can be
-        misused. These are the usual ones. -->
+   The usual places, and then the project's own, under "Security" in the
+   `project` skill:
 
    - **Something that comes from outside** (a form, a request, a file, a
      URL, a repository): can it read or write where it shouldn't, reach
@@ -124,7 +128,7 @@ is about one folder: these checks need the network and aren't about one
 piece of code.
 
 1. **Updates.** What has a newer version?
-   - The dependencies: `<outdated command>`.
+   - The dependencies: the command under "Upkeep" in the `project` skill.
    - What no tool reports: the actions in `.github/workflows/`, and the
      language and runtime versions CI uses.
    - An update also moves what the package itself depends on, so run the
@@ -133,8 +137,8 @@ piece of code.
    Updates are done by hand, here: take the patch and minor ones together
    in one PR, with every check under "Checks" run. A major version, or an
    update that breaks something, gets its own issue.
-2. **Known vulnerabilities.** `<audit command>`, and the open Dependabot
-   alerts:
+2. **Known vulnerabilities.** The audit command under "Upkeep" in the
+   `project` skill, and the open Dependabot alerts:
 
    ```sh
    gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq '.[] |
@@ -148,18 +152,16 @@ piece of code.
    if they pass, it stays out.
 4. **Skills.** Is every gotcha in `.agents/skills/` still true? Does the
    file, function or setting it names still exist? Fix or remove the ones
-   that aren't, and merge the ones that say the same thing.
+   that aren't, and merge the ones that say the same thing. A shared skill
+   (see "Shared skills" in the `guidelines` skill) is fixed in the
+   baseline repo, not here.
 5. **The repo.** Close issues whose work is done and tick their roadmap
    items. Delete branches that are merged.
 
 ## Checks
 
-Run the ones for the parts you touched. CI runs them too.
-
-<!-- List your project's commands here, one line per part of the repo. -->
-
-- `<format check>`, `<lint>`, `<typecheck>`
-- `<tests>`
+The commands are under "Checks" in the `project` skill. Run the ones for
+the parts you touched. CI runs them too.
 
 ## Report
 

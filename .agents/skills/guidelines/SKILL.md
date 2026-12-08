@@ -5,10 +5,10 @@ description: Standard working guidelines for this codebase. Use for any developm
 
 # Working guidelines
 
-Follow these whenever you work in this repo.
-
-<!-- Start here when you adopt this file: say in two or three lines what
-     the project is, what it's built with, and where the main parts live. -->
+Follow these whenever you work in this repo. They are the same in every
+repo that uses them. What this project is, its commands and its gotchas
+are in the `project` skill: read it too before any work. Where it says
+something different from this file, it wins.
 
 ## Work in a worktree
 
@@ -24,8 +24,9 @@ git worktree; nobody edits the main checkout directly.
     the main checkout, without the change.
   - Otherwise: `git fetch origin && git worktree add .worktrees/<name> -b
     <branch> origin/main`. Git ignores `.worktrees/`.
-- A new worktree has no installed dependencies and no build output: run
-  `<install command>` before building or testing there.
+- A new worktree has no installed dependencies and no build output:
+  install them (the command is under "Setup" in the `project` skill)
+  before building or testing there.
 - **When the PR is merged**, clean up: leave the worktree, remove it (`git
   worktree remove <path>`, the path `git worktree list` gives), delete the branch locally and on GitHub (`git branch -D
   <branch>`, `git push origin --delete <branch>` if the merge didn't),
@@ -41,14 +42,14 @@ git worktree; nobody edits the main checkout directly.
   skill. Write code with them in mind from the start.
 - Updating dependencies and checking for known vulnerabilities happen in
   that skill's full pass ("Upkeep"), by hand: there are no automatic
-  update PRs.
+  update PRs, apart from the one for the shared skills (below).
 - **Before finishing any development work** (saying it's done, committing,
   opening a PR), run the housekeeping skill's short pass.
 
 ## Prefer existing dependencies
 
 - Before adding a dependency, check what's already in use: the project's
-  manifests (`<package.json, pyproject.toml, Cargo.toml>`).
+  manifests (under "Setup" in the `project` skill).
 - Use an existing dependency (or the standard library) when it can do the
   job reasonably.
 - Only add a new dependency when nothing in place fits, and say why in
@@ -64,24 +65,42 @@ git worktree; nobody edits the main checkout directly.
   else gets a symlink to that folder, as `.claude/skills` is. The root
   `AGENTS.md` points every other agent at it (don't list the skills
   there).
-- Add it to an existing skill when it fits one (including this file);
-  otherwise create a new skill with a focused name and a clear
-  `description` saying when to use it.
+- Add it to an existing skill when it fits one: a gotcha goes under
+  "Gotchas" in the `project` skill. Otherwise create a new skill with a
+  focused name and a clear `description` saying when to use it. Never
+  edit a shared skill for it (below).
 - Keep entries short and concrete. Update or remove ones that turn out to
   be wrong.
 
+## Shared skills
+
+The skills that are the same in every repo can come from one baseline
+repo, which keeps them up to date everywhere. A repo that does this has a
+workflow that calls the baseline's `sync-skills.yml`; its `skills` line
+lists the shared ones (often in `.github/workflows/shared-skills.yml`).
+
+- **Don't edit a shared skill here.** The next update would undo it. A
+  change that's right for every repo goes to the baseline repo as a PR
+  (tell the maintainer, as it's another repo). One that's only right for
+  this project goes in the `project` skill, which wins.
+- The `project` skill and any other skill of this repo's own are never
+  shared: change those here as usual.
+- **The update PR** ("Update the shared skills") comes from the workflow,
+  once a day when the baseline changed. Check that it doesn't clash with
+  the `project` skill, and merge it when the maintainer asks, like any
+  other PR. A diff that undoes something means a shared skill was edited
+  here: move that edit as above before merging.
+- To start sharing in a repo that has its own copies, follow the
+  baseline's README ("Keep the skills up to date"): the project's own
+  parts move to the `project` skill first, then the copies are replaced.
+
 ## Gotchas
 
-<!-- This section fills up as you work. One entry per thing that went
-     wrong once and would go wrong again: what happens, why, and what to
-     do instead, with the file or function it's about. When a group of
-     entries is about one kind of work, give it its own section ("Testing
-     the editor") or its own skill. Two examples of the shape: -->
+These hold in every repo. The project's own are under "Gotchas" in the
+`project` skill.
 
 - Run interactive-looking commands (a test runner in watch mode, `cat >`)
   with `</dev/null`, or a stray stdin read hangs the shell.
-- <What surprised you>: <why it happens>, so <what to do instead>
-  (`<file or function>`).
 
 ## Tracking work in GitHub issues
 

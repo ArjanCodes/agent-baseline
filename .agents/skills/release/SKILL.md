@@ -5,12 +5,11 @@ description: How to release a new version — check main, write the release note
 
 # Releasing
 
-Pushing a tag `vX.Y.Z` makes the release: `.github/workflows/<release
-workflow>` builds and publishes it. These are the steps around it.
-
-<!-- This assumes a workflow that runs on a version tag. If a release is
-     made another way here (publishing a GitHub release, a deploy
-     command), change steps 4 and 5 to match. -->
+Pushing a tag `vX.Y.Z` makes the release: the workflow named under
+"Release" in the `project` skill builds and publishes it. These are the
+steps around it. What the project does differently (more rules for the
+notes, more to check, a release made another way) is in that section too,
+and wins.
 
 Release only when the maintainer asks for one.
 
@@ -61,11 +60,11 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 
 ## 5. Check the release
 
-- `gh run list --workflow <release workflow> -L 1`, then `gh run watch
-  <id> --exit-status`.
+- `gh run list --workflow <the release workflow> -L 1`, then `gh run
+  watch <id> --exit-status`.
 - `gh release view vX.Y.Z --json isDraft,assets,body`: not a draft, the
   notes on top, and the files you expect.
-- What was released works: <the download installs, or the site answers>.
+- What was released works, as "Release" in the `project` skill says.
 
 ## When it fails
 

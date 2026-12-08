@@ -1,0 +1,81 @@
+name: Sync shared skills
+
+# Called from a project's own workflow (README, "Keep the skills up to
+# date"): copies the named skills from the baseline into the project's
+# .agents/skills/ and opens a PR there when they changed.
+on:
+  workflow_call:
+    inputs:
+      skills:
+        description: The skills to take from the baseline, separated by spaces
+        type: string
+        required: true
+      baseline:
+        description: The repository the skills come from
+        type: string
+        default: ArjanCodes/agent-baseline
+      ref:
+        description: The baseline's branch or tag to take them from
+        type: string
+        default: main
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.baseline }}
+          ref: ${{ inputs.ref }}
+          path: .baseline
+          persist-credentials: false
+      - name: Copy the skills and open a PR when they changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKILLS: ${{ inputs.skills }}
+          BASELINE: ${{ inputs.baseline }}
+          REF: ${{ inputs.ref }}
+        run: |
+          sha=$(git -C .baseline rev-parse --short HEAD)
+          paths=()
+          mkdir -p .agents/skills
+          for skill in $SKILLS; do
+            if [ ! -f ".baseline/.agents/skills/$skill/SKILL.md" ]; then
+              echo "::error::$BASELINE has no skill named $skill"
+              exit 1
+            fi
+            rm -rf ".agents/skills/$skill"
+            cp -R ".baseline/.agents/skills/$skill" ".agents/skills/$skill"
+            paths+=(".agents/skills/$skill")
+          done
+          rm -rf .baseline
+
+          if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
+            echo "The shared skills are up to date."
+            exit 0
+          fi
+
+          branch=shared-skills
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add -A -- "${paths[@]}"
+          git commit -m "Update the shared skills from $BASELINE@$sha"
+          git push --force origin "$branch"
+
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[]')" ]; then
+            gh pr create --head "$branch" --title "Update the shared skills" --body "$(cat <<EOF
+          The shared skills ($SKILLS) as they are in $BASELINE at $sha.
+          What changed there: https://github.com/$BASELINE/commits/$REF/.agents/skills
+
+          Check that nothing here clashes with the \`project\` skill, then merge.
+          A change that undoes something means a shared skill was edited in this
+          repo: make that edit in the baseline or in the \`project\` skill instead.
+          EOF
+          )"
+          fi

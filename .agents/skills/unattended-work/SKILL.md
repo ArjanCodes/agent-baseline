@@ -12,12 +12,12 @@ maintainer approves the work first": the categories under "Merge without
 review" are approved in advance. A release is never part of it: the
 `release` skill still waits for the maintainer to ask.
 
-<!-- Start here when you adopt this file: the lists under "Merge without
-     review" and "Always for review" are the decision you make. Go through
-     both and make them fit what a mistake costs in this project, and
-     fill in the two entries in <angle brackets> under "Always for
-     review". If every PR should wait for you, delete this skill and the
-     line about it under "Merging PRs" in the guidelines. -->
+The lists under "Merge without review" and "Always for review" are the
+maintainer's decision. What this project adds to them or takes out is
+under "Unattended work" in the `project` skill, and wins: it names at least
+the parts where a mistake costs money or trust, and the build and deploy
+configuration. A project without that section has no unattended work:
+every PR waits for review.
 
 ## What to pick up
 
@@ -36,9 +36,9 @@ review" are approved in advance. A release is never part of it: the
   other repos or services.
 - At most five PRs per run. One issue, one PR.
 
-<!-- If a bot opens update PRs in this repo (Dependabot, Renovate), add
-     "Open PRs from that bot" to the list, and its grouped minor and patch
-     PRs to category 1 below. -->
+- PRs opened by a bot (Dependabot, Renovate, the shared skills' update)
+  are not issues: leave them, unless the `project` skill says to take
+  them.
 
 ## Merge without review
 
@@ -68,16 +68,17 @@ the lockfile and tests):
 
 Open the PR, leave it open and report it, even if it is small:
 
-- `<the parts where a mistake costs money or trust: prices, payments,
-  legal text, sign-in, stored data and its migrations>`;
+- the parts where a mistake costs money or trust (prices, payments, legal
+  text, sign-in, stored data and its migrations), as the `project` skill
+  names them;
 - secrets, permissions, analytics, third-party scripts, and anything else
   that changes security, tracking or privacy;
 - visible changes to the design, layout or wording beyond a typo, and new
   features;
 - new or removed dependencies, and major updates;
-- `.github/`, `<the build and deploy configuration>`, the language and
-  runtime versions, and anything about how the project builds, releases
-  or deploys;
+- `.github/`, the build and deploy configuration the `project` skill
+  names, the language and runtime versions, and anything about how the
+  project builds, releases or deploys;
 - this skill, `AGENTS.md`, and any rule in a skill about approvals,
   merging, releasing or what agents may do;
 - deleting content, data or features;
@@ -112,8 +113,8 @@ Those still go to review.
 3. **Do the work** in its own worktree on a branch from `origin/main`
    (`guidelines`, "Work in a worktree"), with tests where the change has
    behaviour.
-4. **Check** locally: the commands under "Checks" in the `housekeeping`
-   skill for what changed, then its short pass.
+4. **Check** locally: the commands under "Checks" in the `project` skill
+   for what changed, then the `housekeeping` short pass.
 5. **Open the PR** with `Closes #N` in the description, and one line that
    says how it is handled:
    `Unattended: merged without review (<category, or "automerge label">)`, or

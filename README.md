@@ -1,6 +1,6 @@
 # Agent baseline
 
-A starting point for working with a coding agent: five skills that tell the agent how the work goes in your repo. They cover worktrees, issues, PRs, code quality, releases, auditing a website and work that runs without you watching.
+A starting point for working with a coding agent: five skills that tell the agent how the work goes in your repo, and one for what your project is. They cover worktrees, issues, PRs, code quality, releases, auditing a website and work that runs without you watching.
 
 This is the setup I use in my own projects, with the project-specific parts taken out. The skills name no particular coding agent, so they work with any that can read files and run commands.
 
@@ -14,6 +14,8 @@ This is the setup I use in my own projects, with the project-specific parts take
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
 | `.agents/skills/site-audit` | Measuring a built website: speed, accessibility, SEO, broken links and security headers. |
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
+| `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
+| `.github/workflows/sync-skills.yml` | Keeps the five shared skills up to date in your repos (see below). |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
@@ -25,7 +27,7 @@ Two files exist only for tools that look in their own place: `.claude/skills` is
 
 The quickest way is to ask your agent, from inside your own repo:
 
-> Copy the skills from https://github.com/ArjanCodes/agent-baseline into this repo and adapt them to fit this work. See what you need to keep of the skills that are already there.
+> Copy the skills from https://github.com/ArjanCodes/agent-baseline into this repo and fill in the `project` skill for this work. See what you need to keep of the skills that are already there, and put it in `project`.
 
 Or do it by hand:
 
@@ -38,14 +40,50 @@ cat baseline/.gitignore >> .gitignore
 
 On Windows, enable symlinks in Git (`git config core.symlinks true`) or copy the folder to `.claude/skills` instead.
 
+Then fill in the `project` skill: replace everything in `<angle brackets>`, and delete the sections you don't need. The other skills stay as they are, so they can be kept up to date (below).
+
+1. At the top, a few lines about what the project is.
+2. Its install, check, update and audit commands, and its own security questions.
+3. How a release is made, or delete the `release` skill.
+4. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill.
+5. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the section and the `unattended-work` skill.
+6. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the `project` skill.
+
+## Keep the skills up to date
+
+The five skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
+
+1. Fill in the `project` skill as above. A repo that already adapted the skills moves everything it changed in them into `project` first: the update would undo it. The agent can do this: *"Move what this repo changed in the shared skills into the `project` skill, as the agent-baseline README says."*
+2. Add `.github/workflows/shared-skills.yml`, listing the skills you use:
+
+   ```yaml
+   name: Shared skills
+
+   on:
+     schedule:
+       - cron: "0 6 * * *"
+     workflow_dispatch:
+
+   jobs:
+     sync:
+       uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@main
+       with:
+         skills: guidelines housekeeping release site-audit unattended-work
+         # baseline: you/your-fork   (default: ArjanCodes/agent-baseline)
+       permissions:
+         contents: write
+         pull-requests: write
+   ```
+
+3. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`.
+4. Run it once (`gh workflow run shared-skills.yml`) and merge its PR.
+
 Then:
 
-1. Open the `guidelines` skill and replace everything in `<angle brackets>`. Add a few lines at the top about what the project is.
-2. Put your project's check commands in the `housekeeping` skill, under "Checks", and its own security questions under question 7.
-3. Change `release` to how a release is made in your project, or delete it.
-4. Delete `site-audit` if the project isn't a website. If it is, fill in the build and preview commands.
-5. Go through the two lists in `unattended-work`, "Merge without review" and "Always for review", and make them fit what a mistake costs in your project. Create the label it uses with `gh label create automerge`. If every PR should wait for you, delete the skill and the line about it under "Merging PRs" in the guidelines.
-6. Start working. When the agent gets something wrong twice, add a line under "Gotchas" in the guidelines.
+- **Change a shared skill in the baseline**, never in the repo: the next update would undo it. A rule that's only right for one project goes in its `project` skill, which wins. The `guidelines` skill tells the agent this too.
+- **The update PR** shows what changed in the baseline. A diff that undoes something means someone edited a shared skill in the repo.
+- A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
+- `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
 
 ## What it assumes
 
@@ -66,7 +104,7 @@ Then:
 
 ## How the skills grow
 
-The baseline is small on purpose. The gotchas section starts with one entry, and after a few weeks of work it will be the longest part of the file. When a group of entries is about one kind of work, move it to a skill of its own. The housekeeping full pass checks that every entry is still true.
+The baseline is small on purpose. The gotchas section of the `project` skill starts empty, and after a few weeks of work it will be its longest part. When a group of entries is about one kind of work, move it to a skill of its own. The housekeeping full pass checks that every entry is still true.
 
 ## License
 
