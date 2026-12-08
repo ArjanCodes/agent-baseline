@@ -1,6 +1,6 @@
 ---
 name: project
-description: What this project is and how it's built — its commands (install, checks, updates, audit), its security questions, how it's released, and its gotchas. Read it with the guidelines skill before any work in this repo; the other skills point here for the project's own details.
+description: What this project is and how it's built — its commands (install, checks, run, updates, audit), its security questions, how it's released, and its gotchas. Read it with the guidelines skill before any work in this repo; the other skills point here for the project's own details.
 ---
 
 # <Project name>
@@ -25,6 +25,13 @@ Run the ones for the parts you touched. CI runs them too.
 
 - `<format check>`, `<lint>`, `<typecheck>`
 - `<tests>`
+
+## Run
+
+- Start the app locally: `<dev command>`, on `<local url or how to open
+  it>`.
+- <What it takes to reach what you're changing: a test account, seed data,
+  a setting.>
 
 ## Upkeep
 

@@ -1,0 +1,41 @@
+name: Check
+
+# Checks the skills before they reach the repos that sync them.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Every skill has a name matching its folder and a description
+        run: |
+          status=0
+          for file in .agents/skills/*/SKILL.md; do
+            folder=$(basename "$(dirname "$file")")
+            head -n 1 "$file" | grep -qx -- '---' ||
+              { echo "::error file=$file::no frontmatter"; status=1; continue; }
+            front=$(sed -n '2,/^---$/p' "$file")
+            echo "$front" | grep -qx "name: $folder" ||
+              { echo "::error file=$file::name is not $folder"; status=1; }
+            echo "$front" | grep -qE '^description: .{20,}' ||
+              { echo "::error file=$file::no description"; status=1; }
+          done
+          exit $status
+
+      - name: References to sections still hold
+        run: sh .agents/skills/housekeeping/check-skill-refs.sh
+
+      - name: Shell scripts
+        run: shellcheck .agents/skills/*/*.sh
+
+      - name: JavaScript parses
+        run: for file in .agents/skills/*/*.mjs; do node --check "$file"; done

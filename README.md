@@ -18,6 +18,7 @@ This is the setup I use in my own projects, with the project-specific parts take
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
+| `.github/workflows/check.yml` | Checks the skills on every PR to the baseline itself. Not for copying: your repo has its own CI. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
@@ -45,7 +46,7 @@ On Windows, enable symlinks in Git (`git config core.symlinks true`) or copy the
 Then fill in the `project` skill: replace everything in `<angle brackets>`, and delete the sections you don't need. The other skills stay as they are, so they can be kept up to date (below).
 
 1. At the top, a few lines about what the project is.
-2. Its install, check, update and audit commands, and its own security questions.
+2. Its install, check, run, update and audit commands, and its own security questions.
 3. How a release is made, or delete the `release` skill.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill. If it has no UI, delete the `ui-consistency` skill.
@@ -86,7 +87,7 @@ The seven skills besides `project` are the same in every repo, so they can come 
 Then:
 
 - **Change a shared skill in the baseline**, never in the repo: the next update would undo it. A rule that's only right for one project goes in its `project` skill, which wins. The `guidelines` skill tells the agent this too.
-- **The update PR** shows what changed in the baseline. A diff that undoes something means someone edited a shared skill in the repo.
+- **The update PR** lists the baseline's commits to your skills since the last update, which it keeps track of in `.agents/skills/.baseline`. A diff that undoes something means someone edited a shared skill in the repo.
 - A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
 - `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
 
@@ -99,13 +100,7 @@ Then:
 
 ## How one change goes
 
-1. Find or file the issue.
-2. Get a worktree on a new branch.
-3. Build it.
-4. Run the housekeeping short pass and the checks.
-5. Stop, so the maintainer can review and try it.
-6. Open the PR when asked, watch CI, merge on green.
-7. Remove the worktree and the branch.
+From an issue, in a worktree of its own, through tests, the housekeeping short pass and trying it, to your review; then a PR that merges once CI passes. The `guidelines` skill has the steps.
 
 ## How the skills grow
 
