@@ -55,6 +55,34 @@ jobs:
             paths+=(".agents/skills/$skill")
           done
 
+          # The repo's CI may call a skill's script. A PR a workflow opens
+          # starts no CI, so a path this update breaks would only fail on the
+          # next PR: stop here instead. A path ends where a quote, space or
+          # other character no path uses begins; one cut short by a variable
+          # or a glob ($skill, *) is checked up to its folder.
+          missing=0
+          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -f "$file" ] || continue
+            while IFS= read -r hit; do
+              line=${hit%%:*}
+              path=${hit#*:}
+              case $path in
+                *[A-Za-z0-9_/.-]) ;;
+                *[\$*?[{]) path=${path%/*} ;;
+                *) path=${path%?} ;;
+              esac
+              path=${path%.}
+              if [ ! -e "$path" ]; then
+                echo "::error file=$file,line=$line::$file uses $path, which is not there after this update"
+                missing=1
+              fi
+            done < <(grep -onE '\.agents/skills/[A-Za-z0-9_/.-]*[^A-Za-z0-9_/.-]?' "$file")
+          done
+          if [ "$missing" = 1 ]; then
+            echo "::error::Keep the path in $BASELINE (a breaking change gets a new name), or change this repo's CI first."
+            exit 1
+          fi
+
           if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
             echo "The shared skills are up to date."
             exit 0
