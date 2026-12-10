@@ -17,6 +17,7 @@ This is the setup I use in my own projects, with the project-specific parts take
 | `.agents/skills/site-audit` | Measuring a built website: speed, accessibility, SEO, broken links and security headers. |
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
+| `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
 | `.github/workflows/check.yml` | Checks the skills on every PR to the baseline itself. Not for copying: your repo has its own CI. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
@@ -47,20 +48,59 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 
 1. At the top, a few lines about what the project is.
 2. Its install, check, run, update and audit commands, and its own security questions.
-3. How a release is made, or delete the `release` skill.
+3. How a release is made, or drop the `release` skill. To drop a skill, delete its folder and name it under `skills.ignore` in `.agents/settings.yml`, so an update doesn't bring it back.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
-5. The "Website" section if the project is a website. If it isn't, delete that section and the `site-audit` skill. If it has no UI, delete the `ui-consistency` skill.
-6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge`, `gh label create too-big` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also delete the `unattended-work` skill.
-7. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
-8. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
-9. Start working. When the agent gets something wrong and would again, add a line under "Gotchas" in the `project` skill.
+5. The "Website" section if the project is a website. If it isn't, delete that section and drop the `site-audit` skill. If it has no UI, drop the `ui-consistency` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge`, `gh label create too-big` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also drop the `unattended-work` skill.
+7. Go through `.agents/settings.yml` and change what you'd like to be different ([Settings](#settings)): whether you see a plan first, where you review the work, who merges, and what may merge without review.
+8. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
+9. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
+10. Start working. When the agent gets something wrong and would again, add a line under "Gotchas" in the `project` skill.
+
+## Settings
+
+`.agents/settings.yml` holds your choices about the skills. No line has to be there: the file starts out as comments that show the defaults, and you take the `# ` off a line to change it. The agent reads it before any work.
+
+### Which skills
+
+`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from ([below](#keep-the-skills-up-to-date)).
+
+### How involved you are
+
+| Setting | Values |
+| --- | --- |
+| `involvement.plan` | `never` (the default): the agent builds. `larger`: it shows you a plan and waits for your go when a change spans several parts, adds a dependency, changes stored data or leaves a design choice open. `always`: a plan before every change. |
+| `involvement.review` | `on-pr` (the default): the agent opens a PR when the work is done, and merges it when you tell it to. `before-pr`: it stops when the work is done, you try it in the worktree, and it opens and merges a PR when you ask for one. `low-risk-only`: a PR that fits a category below merges once CI passes, and the rest wait for you. |
+| `involvement.merge` | `agent` (the default): the agent merges an approved PR once CI passes. `maintainer`: you merge every PR yourself, in unattended runs too. |
+
+`branch` is the branch work starts from and merges into, `main` unless you say otherwise. `merge-method` is how a PR lands on it: `merge` (a merge commit, the default), `squash` or `rebase`. Pick one your repo allows on GitHub. With `rebase`, every commit of a PR lands on the branch by itself, so each should pass the checks, and undoing a PR means reverting all of them.
+
+### What merges without review
+
+`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: low-risk-only`. The `unattended-work` skill says exactly what each one covers.
+
+- **On by default:** `dependencies` (patch and minor updates), `typos`, `links` (broken ones), `accessibility` (fixes that don't change the look), `bug-fixes` (small, with a test), `tests` (also lint and type errors), `lessons` (gotchas added to your own skills) and `reverts`.
+- **Off unless you name them, nothing visible changes:** `docs`, `seo`, `new-tests`, `unused-code`, `refactors` and `performance`.
+- **Off unless you name them, something visible or wider changes:** `ui-fixes`, `wording`, `features`, `major-updates` and `new-dependencies`.
+- **`none`:** every PR waits for you.
+- **`all`:** everything merges once CI passes, except what always waits (below). CI is then the only gate, so this is only as safe as your tests.
+
+Four numbers set how much one unattended run takes on: `prs-per-run` (5), `review-queue` (5: with that many PRs waiting for you, a run opens no more for review), `max-lines` (300: an issue likely to change more is too big for a run) and `max-lines-unreviewed` (100: a PR that changes more waits for review).
+
+### What no setting changes
+
+- These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for.
+- A release happens only when you ask for one.
+- The settings file is yours: an agent changes it only when you ask.
+
+The workflow that keeps the skills up to date also checks the file, and fails on a setting or a value it doesn't know, so a typo doesn't quietly become the default.
 
 ## Keep the skills up to date
 
 The seven skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
 
 1. Fill in the `project` skill as above. A repo that already adapted the skills moves everything it changed in them into `project` first: the update would undo it. The agent can do this: *"Move what this repo changed in the shared skills into the `project` skill, as the agent-baseline README says."*
-2. Add `.github/workflows/shared-skills.yml`, listing the skills you use:
+2. Add `.github/workflows/shared-skills.yml`:
 
    ```yaml
    name: Shared skills
@@ -73,13 +113,12 @@ The seven skills besides `project` are the same in every repo, so they can come 
    jobs:
      sync:
        uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@main
-       with:
-         skills: guidelines housekeeping ui-consistency architecture release site-audit unattended-work
-         # baseline: you/your-fork   (default: ArjanCodes/agent-baseline)
        permissions:
          contents: write
          pull-requests: write
    ```
+
+   It takes every shared skill from this repo, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for a tag or commit to pin. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
 
 3. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`.
 4. Run it once (`gh workflow run shared-skills.yml`) and merge its PR.
@@ -88,6 +127,7 @@ Then:
 
 - **Change a shared skill in the baseline**, never in the repo: the next update would undo it. A rule that's only right for one project goes in its `project` skill, which wins. The `guidelines` skill tells the agent this too.
 - **The update PR** lists the baseline's commits to your skills since the last update, which it keeps track of in `.agents/skills/.baseline`. A diff that undoes something means someone edited a shared skill in the repo.
+- **That file also lists the skills the update copied in.** So a skill you ignore later is removed by the next update, and a skill of your own is left alone. When the baseline gains a skill with the name of one of yours, the update stops and says so: rename yours, or ignore theirs.
 - **Your CI may call a shared skill's script** (`node .agents/skills/site-audit/seo-check.mjs dist`). So in the baseline, a script keeps its name, path and arguments; a breaking change gets a new name rather than a rename. The sync checks this too: it fails, naming the workflow and the path, when a path under `.agents/skills/` in your `.github/workflows/` would no longer exist after the update.
 - A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
 - `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
@@ -97,11 +137,11 @@ Then:
 - The code is on GitHub and the agent can use the `gh` CLI.
 - CI runs on every pull request.
 - Pushing a version tag makes a release.
-- You review the work and try it before a PR is opened. The agent merges the PR once CI passes. The one exception is unattended work: nightly runs take small issues and open a PR for each, merging only the low-risk work that `unattended-work` approves in advance and leaving the rest for your review.
+- You review the work on its PR, and the agent merges it when you say so and CI passes. The [settings](#settings) change where you review and who merges. The one exception is unattended work: nightly runs take small issues and open a PR for each, merging only the low-risk work that `unattended-work` approves in advance and leaving the rest for your review.
 
 ## How one change goes
 
-From an issue, in a worktree of its own, through tests, the housekeeping short pass and trying it, to your review; then a PR that merges once CI passes. The `guidelines` skill has the steps.
+From an issue, in a worktree of its own, through tests, the housekeeping short pass and trying it, to a PR. You review it there, and it merges when you say so and CI passes. The `guidelines` skill has the steps.
 
 ## How the skills grow
 
