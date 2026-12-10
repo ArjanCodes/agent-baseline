@@ -40,13 +40,15 @@ problems=$(
     (if . == null then {} else . end) as $all
     | if ($all | type) != "object" then "the file holds settings, not a value" else
       ($all | keys_unsorted[]
-        | select(IN("skills", "branch", "involvement", "unattended") | not)
+        | select(IN("skills", "branch", "merge-method", "involvement",
+          "unattended") | not)
         | "\(.) is not a setting"),
       ($all.skills | settings("skills"; ["baseline", "ref", "use", "ignore"])),
       ($all.involvement | settings("involvement"; ["plan", "review", "merge"])),
       ($all.unattended | settings("unattended"; ["merge-without-review",
         "prs-per-run", "review-queue", "max-lines", "max-lines-unreviewed"])),
       ($all.branch | text("branch"; "^[A-Za-z0-9_./-]+$"; "the name of a branch")),
+      ($all."merge-method" | one_of("merge-method"; ["merge", "squash", "rebase"])),
       (($all.skills | objects) as $skills
         | ($skills.baseline | text("skills.baseline";
             "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"; "a repository (owner/name)")),

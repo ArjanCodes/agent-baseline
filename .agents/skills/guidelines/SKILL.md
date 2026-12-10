@@ -19,6 +19,8 @@ first value named here.
   project uses or ignores ("Shared skills").
 - `branch` (`main`): the branch work starts from and merges into. Where
   the skills say `main` or `origin/main`, they mean this branch.
+- `merge-method` (`merge`, `squash`, `rebase`): how a PR lands on that
+  branch ("Merging PRs").
 - `involvement.plan` (`never`, `larger`, `always`): whether the
   maintainer approves a plan first ("Before and while you build").
 - `involvement.review` (`on-pr`, `before-pr`, `low-risk-only`) and
@@ -196,8 +198,8 @@ Where the maintainer looks at the work, and who merges it, are the
   opens a PR for each issue it takes, and merges only what the
   maintainer approved in advance.
 - **To merge:** once every check passes, `gh pr merge <number> --merge
-  --delete-branch` (a merge commit, which the `release` skill relies
-  on). Checks take a few seconds to appear after a push; only a PR no
+  --delete-branch`, with `--squash` or `--rebase` in place of `--merge`
+  when `merge-method` says so. Checks take a few seconds to appear after a push; only a PR no
   workflow in `.github/workflows/` runs on merges without any. Failed
   checks get fixed, not merged. Use GitHub's auto-merge (`--auto`) only
   when `main` has required checks: without them it merges before CI ends.

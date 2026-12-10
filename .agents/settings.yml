@@ -10,6 +10,7 @@
 #   ignore: []                            # the ones this project doesn't use: [site-audit, ui-consistency]
 
 # branch: main                            # the branch work starts from and merges into
+# merge-method: merge                     # merge | squash | rebase: how a PR lands on it
 
 # involvement:
 #   plan: never                           # never | larger | always: a plan to approve before building

@@ -97,7 +97,9 @@ waits.
    `project` skill or one of the repo's own skills, never a shared one.
    Changes to the rules themselves go to review (see below).
 8. **`reverts`**: reverting a PR merged under this skill that broke
-   something.
+   something. All of it: `git revert -m 1 <sha>` for a merge commit,
+   `git revert <sha>` for a squashed PR, and for a rebased one every
+   commit it put on the branch (`git revert <oldest>^..<newest>`).
 
 ### Off unless the settings name them
 
@@ -201,8 +203,8 @@ Those still go to review.
    `Unattended: needs review (<reason>)`.
 6. **Merge or hand back:**
    - Merge without review: watch the checks and merge once every check is
-     green, as "Merging PRs" in `guidelines` says (a merge commit, and
-     the wait for checks to show up). Never on red or pending. Then clean
+     green, as "Merging PRs" in `guidelines` says (the merge method,
+     and the wait for checks to show up). Never on red or pending. Then clean
      up the worktree and branch.
    - For review: leave it open and stop watching once the checks finish.
 7. **Stop** when a fix still fails after two rounds: turn the PR into a
