@@ -4,6 +4,10 @@ A starting point for working with a coding agent: seven skills that tell the age
 
 This is the setup I use in my own projects, with the project-specific parts taken out. The skills name no particular coding agent, so they work with any that can read files and run commands.
 
+## The other half: you
+
+This repo holds instructions for the agent. But working with a coding agent changes your work too: you decide more, review more and try more, and you write less code by hand. That human side is what [The Coding Agent Guide](https://www.arjancodes.com/agentguide) covers: the principles to judge the agent's work against, the moments where you act, and the decisions that stay yours. It's a free PDF, and it points back here for the agent's side.
+
 ## What's inside
 
 | File | What it's for |
