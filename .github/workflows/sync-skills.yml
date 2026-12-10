@@ -1,23 +1,25 @@
 name: Sync shared skills
 
 # Called from a project's own workflow (README, "Keep the skills up to
-# date"): copies the named skills from the baseline into the project's
-# .agents/skills/ and opens a PR there when they changed.
+# date"): copies the shared skills from the baseline into the project's
+# .agents/skills/ and opens a PR there when they changed. Which skills,
+# and from where, is under `skills` in the project's .agents/settings.yml.
 on:
   workflow_call:
+    # For a repo without those settings. The settings win.
     inputs:
       skills:
-        description: The skills to take from the baseline, separated by spaces
+        description: The skills to take from the baseline, separated by spaces (default, all of them)
         type: string
-        required: true
+        default: ""
       baseline:
-        description: The repository the skills come from
+        description: The repository the skills come from (default, ArjanCodes/agent-baseline)
         type: string
-        default: ArjanCodes/agent-baseline
+        default: ""
       ref:
-        description: The baseline's branch or tag to take them from
+        description: The baseline's branch or tag to take them from (default, main)
         type: string
-        default: main
+        default: ""
 
 jobs:
   sync:
@@ -28,10 +30,31 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
+      - name: Find where the skills come from
+        id: source
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          REF: ${{ inputs.ref }}
+        run: |
+          settings=.agents/settings.yml
+          if [ -f "$settings" ]; then
+            baseline=$(yq -r '.skills.baseline // ""' "$settings")
+            ref=$(yq -r '.skills.ref // ""' "$settings")
+          fi
+          baseline=${baseline:-${BASELINE:-ArjanCodes/agent-baseline}}
+          ref=${ref:-${REF:-main}}
+          # Both become outputs of this step, so neither may hold a newline.
+          if [[ ! $baseline =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ||
+            ! $ref =~ ^[A-Za-z0-9_./-]+$ ]]; then
+            echo "::error::The baseline is a repository (owner/name), and its ref a branch, tag or commit"
+            exit 1
+          fi
+          echo "baseline=$baseline" >>"$GITHUB_OUTPUT"
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
-          repository: ${{ inputs.baseline }}
-          ref: ${{ inputs.ref }}
+          repository: ${{ steps.source.outputs.baseline }}
+          ref: ${{ steps.source.outputs.ref }}
           path: .baseline
           fetch-depth: 0
           persist-credentials: false
@@ -39,21 +62,83 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SKILLS: ${{ inputs.skills }}
-          BASELINE: ${{ inputs.baseline }}
-          REF: ${{ inputs.ref }}
+          BASELINE: ${{ steps.source.outputs.baseline }}
+          REF: ${{ steps.source.outputs.ref }}
         run: |
           sha=$(git -C .baseline rev-parse HEAD)
+          settings=.agents/settings.yml
+
+          # A setting or value the skills don't know stops the update: an
+          # agent would read it as the default.
+          check=.baseline/.agents/skills/guidelines/check-settings.sh
+          if [ -f "$check" ] && ! problems=$(sh "$check" "$settings" 2>&1); then
+            while IFS= read -r line; do
+              echo "::error file=$settings::$line"
+            done <<<"$problems"
+            exit 1
+          fi
+
+          # Which skills: skills.use in the settings, then this workflow's
+          # input, then all the baseline has. The `project` skill is the
+          # repo's own, and skills.ignore names the others it doesn't use.
+          if [ -f "$settings" ]; then
+            use=$(yq -r '[.skills.use // ""] | flatten | join(" ")' "$settings")
+            ignore=$(yq -r '.skills.ignore // [] | join(" ")' "$settings")
+          fi
+          use=${use:-${SKILLS:-all}}
+          if [ "$use" = all ]; then
+            use=
+            for file in .baseline/.agents/skills/*/SKILL.md; do
+              skill=$(basename "$(dirname "$file")")
+              if [ "$skill" != project ]; then use="$use $skill"; fi
+            done
+          fi
+          wanted=()
+          for skill in $use; do
+            if [[ ! $skill =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::$skill is not the name of a skill"
+              exit 1
+            fi
+            if [[ " $ignore " != *" $skill "* ]]; then wanted+=("$skill"); fi
+          done
+
+          # .agents/skills/.baseline holds the baseline commit the skills on
+          # main came from, so the PR can list what changed since, and on
+          # its second line the skills that were copied in, so one that is
+          # no longer wanted can go and a skill of the repo's own stays.
+          record=.agents/skills/.baseline
+          last=$(sed -n 1p "$record" 2>/dev/null || true)
+          before=$(sed -n 2p "$record" 2>/dev/null || true)
+
           paths=()
           mkdir -p .agents/skills
-          for skill in $SKILLS; do
+          for skill in "${wanted[@]}"; do
             if [ ! -f ".baseline/.agents/skills/$skill/SKILL.md" ]; then
               echo "::error::$BASELINE has no skill named $skill"
+              exit 1
+            fi
+            if [ -n "$before" ] && [ -e ".agents/skills/$skill" ] &&
+              [[ " $before " != *" $skill "* ]]; then
+              echo "::error::This repo has a skill of its own named $skill, and so has $BASELINE. Rename or delete it, or name $skill under skills.ignore in $settings."
               exit 1
             fi
             rm -rf ".agents/skills/$skill"
             cp -R ".baseline/.agents/skills/$skill" ".agents/skills/$skill"
             paths+=(".agents/skills/$skill")
           done
+          gone=
+          for skill in $before; do
+            if [[ $skill =~ ^[a-z0-9][a-z0-9-]*$ && -e .agents/skills/$skill &&
+              " ${wanted[*]} " != *" $skill "* ]]; then
+              rm -rf ".agents/skills/$skill"
+              paths+=(".agents/skills/$skill")
+              gone="$gone $skill"
+            fi
+          done
+          if [ ${#paths[@]} = 0 ]; then
+            echo "No shared skills to take."
+            exit 0
+          fi
 
           # The repo's CI may call a skill's script. A PR a workflow opens
           # starts no CI, so a path this update breaks would only fail on the
@@ -88,16 +173,12 @@ jobs:
             exit 0
           fi
 
-          # .agents/skills/.baseline holds the baseline commit the skills on
-          # main came from, so the PR can list what changed since.
-          record=.agents/skills/.baseline
-          last=$(cat "$record" 2>/dev/null || true)
           if [ -n "$last" ] && git -C .baseline cat-file -e "$last^{commit}" 2>/dev/null; then
             changes=$(git -C .baseline log --no-merges --format='- %s (%h)' \
               "$last..HEAD" -- "${paths[@]}")
           fi
           changes=${changes:-"See https://github.com/$BASELINE/commits/$REF/.agents/skills"}
-          echo "$sha" >"$record"
+          printf '%s\n%s\n' "$sha" "${wanted[*]}" >"$record"
           rm -rf .baseline
 
           branch=shared-skills
@@ -118,8 +199,11 @@ jobs:
           git commit -m "Update the shared skills from $BASELINE@${sha:0:7}"
           git push --force origin "$branch"
 
+          if [ -n "$gone" ]; then
+            gone=" No longer used here, and removed:$gone."
+          fi
           body=$(cat <<EOF
-          The shared skills ($SKILLS) as they are in $BASELINE at ${sha:0:7}.
+          The shared skills (${wanted[*]}) as they are in $BASELINE at ${sha:0:7}.$gone
 
           What changed there since the last update:
 

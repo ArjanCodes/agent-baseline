@@ -55,7 +55,9 @@ Run the ones for the parts you touched. CI runs them too.
 ## Unattended work
 
 <!-- For the unattended-work skill. Delete the section if every PR should
-     wait for review: runs still open PRs, but nothing merges unreviewed. -->
+     wait for review: runs still open PRs, but nothing merges unreviewed.
+     Which categories merge without review, and how much one run takes
+     on, are under `unattended` in .agents/settings.yml. -->
 
 - Always for review, here: <the parts where a mistake costs money or
   trust: prices, payments, legal text, sign-in, stored data and its

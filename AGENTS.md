@@ -9,7 +9,9 @@ If your agent loads skills by itself, it already has them. Otherwise:
 1. **Before any work**, read `.agents/skills/guidelines/SKILL.md` and
    `.agents/skills/project/SKILL.md` in full. The first holds the rules
    for every change: worktrees, issues, PRs and code quality. The second
-   holds what this project is, its commands and its gotchas.
+   holds what this project is, its commands and its gotchas. Then read
+   `.agents/settings.yml`, what this project chose about those rules: a
+   plan first or not, where the maintainer reviews, who merges.
 2. Read the `description` of every other skill in `.agents/skills/*/SKILL.md`,
    and read the whole `SKILL.md` whenever it applies to your task.
 3. Paths in the skills are relative to the root of the repo.

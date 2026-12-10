@@ -34,6 +34,26 @@ jobs:
       - name: References to sections still hold
         run: sh .agents/skills/housekeeping/check-skill-refs.sh
 
+      - name: The settings template passes the settings check
+        run: |
+          check=.agents/skills/guidelines/check-settings.sh
+          # The template is all comments: take the "# " off its settings.
+          sed -nE 's/^# ( *[a-z-]+:.*)$/\1/p' .agents/settings.yml >settings.yml
+          sh "$check" settings.yml
+          sed 's/review: on-pr/review: sometimes/' settings.yml >wrong.yml
+          if sh "$check" wrong.yml; then
+            echo "::error::The settings check passes a value it should refuse"
+            exit 1
+          fi
+
+      - name: The settings check and unattended-work name the same categories
+        run: |
+          diff \
+            <(sed -n "s/^categories='\(.*\)'$/\1/p" .agents/skills/guidelines/check-settings.sh |
+              tr ' ' '\n' | sort) \
+            <(grep -oE '^([0-9]+\.|-) \*\*`[a-z-]+`\*\*' .agents/skills/unattended-work/SKILL.md |
+              grep -oE '`[a-z-]+`' | tr -d '`' | sort)
+
       - name: Shell scripts
         run: shellcheck .agents/skills/*/*.sh
 
