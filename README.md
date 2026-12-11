@@ -74,14 +74,14 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 | Setting | Values |
 | --- | --- |
 | `involvement.plan` | `never` (the default): the agent builds. `larger`: it shows you a plan and waits for your go when a change spans several parts, adds a dependency, changes stored data or leaves a design choice open. `always`: a plan before every change. |
-| `involvement.review` | `on-pr` (the default): the agent opens a PR when the work is done, and merges it when you tell it to. `before-pr`: it stops when the work is done, you try it in the worktree, and it opens and merges a PR when you ask for one. `low-risk-only`: a PR that fits a category below merges once CI passes, and the rest wait for you. |
+| `involvement.review` | `on-pr` (the default): the agent opens a PR when the work is done, and merges it when you tell it to. `before-pr`: it stops when the work is done, you try it in the worktree, and it opens and merges a PR when you ask for one. `all-but-low-risk`: you review every PR but the low-risk ones. A PR that fits a category below merges once CI passes, and the rest wait for you. |
 | `involvement.merge` | `agent` (the default): the agent merges an approved PR once CI passes. `maintainer`: you merge every PR yourself, in unattended runs too. |
 
 `branch` is the branch work starts from and merges into, `main` unless you say otherwise. `merge-method` is how a PR lands on it: `merge` (a merge commit, the default), `squash` or `rebase`. Pick one your repo allows on GitHub. With `rebase`, every commit of a PR lands on the branch by itself, so each should pass the checks, and undoing a PR means reverting all of them.
 
 ### What merges without review
 
-`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: low-risk-only`. The `unattended-work` skill says exactly what each one covers.
+`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: all-but-low-risk`. The `unattended-work` skill says exactly what each one covers.
 
 - **On by default:** `dependencies` (patch and minor updates), `typos`, `links` (broken ones), `accessibility` (fixes that don't change the look), `bug-fixes` (small, with a test), `tests` (also lint and type errors), `lessons` (gotchas added to your own skills) and `reverts`.
 - **Off unless you name them, nothing visible changes:** `docs`, `seo`, `new-tests`, `unused-code`, `refactors` and `performance`.

@@ -68,7 +68,7 @@ problems=$(
       (($all.involvement | objects) as $involvement
         | ($involvement.plan | one_of("involvement.plan"; ["never", "larger", "always"])),
           ($involvement.review | one_of("involvement.review";
-            ["on-pr", "before-pr", "low-risk-only"])),
+            ["on-pr", "before-pr", "all-but-low-risk"])),
           ($involvement.merge | one_of("involvement.merge"; ["agent", "maintainer"]))),
       (($all.unattended | objects) as $unattended
         | ($unattended."merge-without-review"
