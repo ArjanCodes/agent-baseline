@@ -67,7 +67,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 
 ### Which skills
 
-`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from ([below](#keep-the-skills-up-to-date)).
+`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from, and `skills.updates` whether their daily update waits for you (`review`, the default) or merges itself (`merge`) ([below](#keep-the-skills-up-to-date)).
 
 ### How involved you are
 
@@ -93,7 +93,7 @@ Four numbers set how much one unattended run takes on: `prs-per-run` (5), `revie
 
 ### What no setting changes
 
-- These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for.
+- These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for. The one way rules reach your repo unreviewed is the shared skills' own update with `skills.updates: merge`, which you then review in the baseline.
 - A release happens only when you ask for one.
 - The settings file is yours: an agent changes it only when you ask.
 
@@ -134,6 +134,7 @@ Then:
 - **That file also lists the skills the update copied in.** So a skill you ignore later is removed by the next update, and a skill of your own is left alone. When the baseline gains a skill with the name of one of yours, the update stops and says so: rename yours, or ignore theirs.
 - **Your CI may call a shared skill's script** (`node .agents/skills/site-audit/seo-check.mjs dist`). So in the baseline, a script keeps its name, path and arguments; a breaking change gets a new name rather than a rename. The sync checks this too: it fails, naming the workflow and the path, when a path under `.agents/skills/` in your `.github/workflows/` would no longer exist after the update.
 - A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
+- **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). A change in the baseline then reaches your agents without you looking at it in the repo, so this suits a baseline you review yourself, such as your own fork, or one pinned with `ref`. Required checks never run on the PR (above), so with branch protection the merge fails: leave this at `review` there. The merge, made with the workflow's token, starts no workflows on your branch either.
 - `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
 
 ## What it assumes

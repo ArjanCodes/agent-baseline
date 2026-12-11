@@ -43,7 +43,7 @@ problems=$(
         | select(IN("skills", "branch", "merge-method", "involvement",
           "unattended") | not)
         | "\(.) is not a setting"),
-      ($all.skills | settings("skills"; ["baseline", "ref", "use", "ignore"])),
+      ($all.skills | settings("skills"; ["baseline", "ref", "use", "ignore", "updates"])),
       ($all.involvement | settings("involvement"; ["plan", "review", "merge"])),
       ($all.unattended | settings("unattended"; ["merge-without-review",
         "prs-per-run", "review-queue", "max-lines", "max-lines-unreviewed"])),
@@ -54,6 +54,7 @@ problems=$(
             "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"; "a repository (owner/name)")),
           ($skills.ref | text("skills.ref"; "^[A-Za-z0-9_./-]+$";
             "a branch, tag or commit")),
+          ($skills.updates | one_of("skills.updates"; ["review", "merge"])),
           ($skills.use | select(. != null and . != "all")
             | skill_names("skills.use"),
               (arrays | if IN(.[]; "project") then
