@@ -15,8 +15,9 @@ work. Where it says something different, it wins.
 Read it before any work. A missing file or line means the default, the
 first value named here.
 
-- `skills`: where the shared skills come from, and which of them the
-  project uses or ignores ("Shared skills").
+- `skills`: where the shared skills come from, which of them the
+  project uses or ignores, and whether their update merges itself
+  (`updates`: `review`, `merge`) ("Shared skills").
 - `branch` (`main`): the branch work starts from and merges into. Where
   the skills say `main` or `origin/main`, they mean this branch.
 - `merge-method` (`merge`, `squash`, `rebase`): how a PR lands on that
@@ -122,6 +123,10 @@ the workflow's `skills` line instead.
   baseline changed. Check it doesn't clash with the `project` skill, and
   merge when the maintainer asks. A diff that undoes something means a
   shared skill was edited here: move that edit first.
+- **With `updates: merge`** the workflow merges that PR itself, unless
+  `merge` is `maintainer`. Nobody checks it first, so when you find that
+  an update clashes with the `project` skill, fix the `project` skill
+  (for review, as a change to the rules may need).
 - **No workflow yet?** Suggest it to the maintainer once, and don't add it
   unasked. Setting it up is in the baseline's README ("Keep the skills up
   to date").

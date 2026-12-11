@@ -3,7 +3,8 @@ name: Sync shared skills
 # Called from a project's own workflow (README, "Keep the skills up to
 # date"): copies the shared skills from the baseline into the project's
 # .agents/skills/ and opens a PR there when they changed. Which skills,
-# and from where, is under `skills` in the project's .agents/settings.yml.
+# and from where, is under `skills` in the project's .agents/settings.yml,
+# and so is whether that PR merges itself (`skills.updates`).
 on:
   workflow_call:
     # For a repo without those settings. The settings win.
@@ -218,4 +219,42 @@ jobs:
             gh pr create --head "$branch" --title "Update the shared skills" --body "$body"
           else
             gh pr edit "$pr" --body "$body"
+          fi
+      - name: Merge the update PR when the settings say so
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # `skills.updates: merge` merges the PR the step above opened,
+          # unless `involvement.merge: maintainer` says only the maintainer
+          # merges ("Settings" in the guidelines skill). The settings check
+          # above has already refused a value it doesn't know.
+          settings=.agents/settings.yml
+          [ -f "$settings" ] || exit 0
+          [ "$(yq -r '.skills.updates // "review"' "$settings")" = merge ] || exit 0
+          if [ "$(yq -r '.involvement.merge // "agent"' "$settings")" = maintainer ]; then
+            echo "involvement.merge is maintainer: the update PR waits for the maintainer."
+            exit 0
+          fi
+          branch=shared-skills
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No update PR to merge."
+            exit 0
+          fi
+
+          # Only what this workflow put there: skill files, in commits by
+          # the bot. Anything else on the branch waits for review.
+          others=$(gh pr view "$pr" --json files \
+            --jq '.files[].path | select(startswith(".agents/skills/") | not)')
+          people=$(gh pr view "$pr" --json commits \
+            --jq '.commits[].authors[].login | select(. != "github-actions[bot]")')
+          if [ -n "$others" ] || [ -n "$people" ]; then
+            echo "::warning::PR #$pr holds more than this workflow's skill update: it waits for review."
+            exit 0
+          fi
+
+          method=$(yq -r '."merge-method" // "merge"' "$settings")
+          if ! gh pr merge "$pr" "--$method" --delete-branch; then
+            echo "::error::Could not merge PR #$pr. Required checks never run on a PR a workflow opens (README, \"Keep the skills up to date\"), and merge-method must be one the repo allows."
+            exit 1
           fi
