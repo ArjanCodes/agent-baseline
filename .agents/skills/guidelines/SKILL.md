@@ -23,7 +23,7 @@ first value named here.
   branch ("Merging PRs").
 - `involvement.plan` (`never`, `larger`, `always`): whether the
   maintainer approves a plan first ("Before and while you build").
-- `involvement.review` (`on-pr`, `before-pr`, `low-risk-only`) and
+- `involvement.review` (`on-pr`, `before-pr`, `all-but-low-risk`) and
   `involvement.merge` (`agent`, `maintainer`): where the maintainer looks
   at the work and who merges it ("Merging PRs").
 - `unattended`: what may merge without review, and how much one run
@@ -184,7 +184,7 @@ Where the maintainer looks at the work, and who merges it, are the
   maintainer reviews and tries it in the worktree. Open a PR only when
   asked. Asking for it is the approval: merge it once every check
   passes, without asking again.
-- **`review: low-risk-only`**: open the PR when the work is done. When
+- **`review: all-but-low-risk`**: open the PR when the work is done. When
   all of it fits "Merge without review" in the `unattended-work` skill
   (a category the settings turn on, the size limit, nothing under
   "Always for review"), add the line `Merged without review
