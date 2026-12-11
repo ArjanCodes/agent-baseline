@@ -26,9 +26,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
+    # The token has what the calling workflow grants it (README, "Keep the
+    # skills up to date"): contents and pull-requests to open and merge the
+    # PR, and actions to start the repo's checks on it.
     steps:
       - uses: actions/checkout@v7
       - name: Find where the skills come from
@@ -60,6 +60,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Copy the skills and open a PR when they changed
+        id: sync
         env:
           GH_TOKEN: ${{ github.token }}
           SKILLS: ${{ inputs.skills }}
@@ -199,6 +200,7 @@ jobs:
 
           git commit -m "Update the shared skills from $BASELINE@${sha:0:7}"
           git push --force origin "$branch"
+          echo "pushed=true" >>"$GITHUB_OUTPUT"
 
           if [ -n "$gone" ]; then
             gone=" No longer used here, and removed:$gone."
@@ -220,6 +222,28 @@ jobs:
           else
             gh pr edit "$pr" --body "$body"
           fi
+      - name: Start the checks on the update PR
+        if: steps.sync.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A PR that a workflow opens starts no other workflows, so CI
+          # wouldn't run on it and branch protection couldn't let it merge.
+          # Starting a workflow by hand is an event this token can cause: run
+          # every workflow that runs on PRs and can be started by hand
+          # (`workflow_dispatch`) on the update's branch. Its checks land on
+          # the PR's commit.
+          shopt -s nullglob
+          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+            on=$(yq '.on | (select(tag == "!!str"), (select(tag == "!!seq") | .[]),
+              (select(tag == "!!map") | keys | .[]))' "$file" 2>/dev/null)
+            grep -qx pull_request <<<"$on" && grep -qx workflow_dispatch <<<"$on" || continue
+            if gh workflow run "$(basename "$file")" --ref shared-skills; then
+              echo "Started $file on the update PR."
+            else
+              echo "::warning file=$file::Could not start this workflow on the update PR: give the job in shared-skills.yml \`actions: write\` (README, \"Keep the skills up to date\")."
+            fi
+          done
       - name: Merge the update PR when the settings say so
         env:
           GH_TOKEN: ${{ github.token }}
@@ -253,8 +277,11 @@ jobs:
             exit 0
           fi
 
+          # With required checks, auto-merge merges it once they pass (the
+          # step above started them); without, gh merges it right away.
           method=$(yq -r '."merge-method" // "merge"' "$settings")
-          if ! gh pr merge "$pr" "--$method" --delete-branch; then
-            echo "::error::Could not merge PR #$pr. Required checks never run on a PR a workflow opens (README, \"Keep the skills up to date\"), and merge-method must be one the repo allows."
+          if ! gh pr merge "$pr" --auto "--$method" --delete-branch &&
+            ! gh pr merge "$pr" "--$method" --delete-branch; then
+            echo "::error::Could not merge PR #$pr. With required checks, tick \"Allow auto-merge\" in the repo's settings; merge-method must be one the repo allows (README, \"Keep the skills up to date\")."
             exit 1
           fi

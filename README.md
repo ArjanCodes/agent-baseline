@@ -120,11 +120,12 @@ The seven skills besides `project` are the same in every repo, so they can come 
        permissions:
          contents: write
          pull-requests: write
+         actions: write
    ```
 
    It takes every shared skill from this repo, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for a tag or commit to pin. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
 
-3. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`.
+3. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`. With `skills.updates: merge` and branch protection that requires checks, also tick "Allow auto-merge" under General (`gh api -X PATCH repos/<owner>/<repo> -F allow_auto_merge=true`).
 4. Run it once (`gh workflow run shared-skills.yml`) and merge its PR.
 
 Then:
@@ -133,8 +134,8 @@ Then:
 - **The update PR** lists the baseline's commits to your skills since the last update, which it keeps track of in `.agents/skills/.baseline`. A diff that undoes something means someone edited a shared skill in the repo.
 - **That file also lists the skills the update copied in.** So a skill you ignore later is removed by the next update, and a skill of your own is left alone. When the baseline gains a skill with the name of one of yours, the update stops and says so: rename yours, or ignore theirs.
 - **Your CI may call a shared skill's script** (`node .agents/skills/site-audit/seo-check.mjs dist`). So in the baseline, a script keeps its name, path and arguments; a breaking change gets a new name rather than a rename. The sync checks this too: it fails, naming the workflow and the path, when a path under `.agents/skills/` in your `.github/workflows/` would no longer exist after the update.
-- A PR that a workflow opens doesn't start other workflows, so CI doesn't run on it. That's fine for skills; if your branch protection requires checks, close and reopen the PR to start them.
-- **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). A change in the baseline then reaches your agents without you looking at it in the repo, so this suits a baseline you review yourself, such as your own fork, or one pinned with `ref`. Required checks never run on the PR (above), so with branch protection the merge fails: leave this at `review` there. The merge, made with the workflow's token, starts no workflows on your branch either.
+- **A PR that a workflow opens doesn't start other workflows**, so the sync starts your checks on it itself: every workflow that runs on `pull_request` and can be started by hand (`workflow_dispatch`), on the update's branch. That's what `actions: write` is for; without it the sync says which workflows it couldn't start. A workflow started this way ignores its `paths` filter, so it runs in full. Give the workflows your branch protection requires a `workflow_dispatch` trigger.
+- **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). A change in the baseline then reaches your agents without you looking at it in the repo, so this suits a baseline you review yourself, such as your own fork, or one pinned with `ref`. With branch protection that requires checks, it turns on auto-merge, and the PR merges once the checks the sync started (above) pass. The merge, made with the workflow's token, starts no workflows on your branch.
 - `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
 
 ## What it assumes
