@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 5
     # The token has what the calling workflow grants it (README, "Keep the
     # skills up to date"): contents and pull-requests to open and merge the
-    # PR, and actions to start the repo's checks on it.
+    # PR, and actions to approve the repo's checks on it.
     steps:
       - uses: actions/checkout@v7
       - name: Find where the skills come from
@@ -227,21 +227,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A PR that a workflow opens starts no other workflows, so CI
-          # wouldn't run on it and branch protection couldn't let it merge.
-          # Starting a workflow by hand is an event this token can cause: run
-          # every workflow that runs on PRs and can be started by hand
-          # (`workflow_dispatch`) on the update's branch. Its checks land on
-          # the PR's commit.
-          shopt -s nullglob
-          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
-            on=$(yq '.on | (select(tag == "!!str"), (select(tag == "!!seq") | .[]),
-              (select(tag == "!!map") | keys | .[]))' "$file" 2>/dev/null)
-            grep -qx pull_request <<<"$on" && grep -qx workflow_dispatch <<<"$on" || continue
-            if gh workflow run "$(basename "$file")" --ref shared-skills; then
-              echo "Started $file on the update PR."
+          # GitHub holds the PR workflows of a PR that a workflow opens until
+          # someone approves them (the bot counts as a first-time
+          # contributor), and until they run, required checks can't pass.
+          # Approve this PR's runs, once they show up.
+          sha=$(git rev-parse HEAD)
+          runs=
+          for _ in $(seq 12); do
+            if [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$sha" --event pull_request --json databaseId --jq '.[]')" ]; then
+              runs=$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$sha" --event pull_request \
+                --status action_required --json databaseId --jq '.[].databaseId')
+              break
+            fi
+            sleep 5
+          done
+          for run in $runs; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve" >/dev/null; then
+              echo "Approved run $run of the update PR."
             else
-              echo "::warning file=$file::Could not start this workflow on the update PR: give the job in shared-skills.yml \`actions: write\` (README, \"Keep the skills up to date\")."
+              echo "::warning::Could not approve run $run of the update PR: give the job in shared-skills.yml \`actions: write\` (README, \"Keep the skills up to date\")."
             fi
           done
       - name: Merge the update PR when the settings say so
@@ -278,7 +282,7 @@ jobs:
           fi
 
           # With required checks, auto-merge merges it once they pass (the
-          # step above started them); without, gh merges it right away.
+          # step above approved their runs); without, gh merges it right away.
           method=$(yq -r '."merge-method" // "merge"' "$settings")
           if ! gh pr merge "$pr" --auto "--$method" --delete-branch &&
             ! gh pr merge "$pr" "--$method" --delete-branch; then
