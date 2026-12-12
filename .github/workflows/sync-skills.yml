@@ -270,14 +270,17 @@ jobs:
             exit 0
           fi
 
-          # Only what this workflow put there: skill files, in commits by
-          # the bot. Anything else on the branch waits for review.
+          # Only what this workflow put there: a PR the workflow's token
+          # opened, with skill files, in commits by the bot. A commit's
+          # author comes from its email, which anyone can set; the PR's
+          # author can't be faked. Anything else waits for review.
+          author=$(gh pr view "$pr" --json author --jq .author.login)
           others=$(gh pr view "$pr" --json files \
             --jq '.files[].path | select(startswith(".agents/skills/") | not)')
           people=$(gh pr view "$pr" --json commits \
             --jq '.commits[].authors[].login | select(. != "github-actions[bot]")')
-          if [ -n "$others" ] || [ -n "$people" ]; then
-            echo "::warning::PR #$pr holds more than this workflow's skill update: it waits for review."
+          if [ "$author" != app/github-actions ] || [ -n "$others" ] || [ -n "$people" ]; then
+            echo "::warning::PR #$pr was not opened by this workflow or holds more than its skill update: it waits for review."
             exit 0
           fi
 
