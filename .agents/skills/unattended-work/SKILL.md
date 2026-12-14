@@ -10,6 +10,8 @@ with one exception to its "Merging PRs": the categories under "Merge
 without review" are approved in advance. Never release.
 
 The `project` skill's "Unattended work" section wins over the lists here.
+It names at least the parts where a mistake costs money or trust, and the
+build and deploy configuration.
 A project without that section merges nothing without review: runs still
 take issues and open PRs, and every PR waits. The numbers and categories
 come from `unattended` in the settings
@@ -40,7 +42,7 @@ come from `unattended` in the settings
 A PR merges when its checks pass, without review, only when all three
 hold:
 
-- all of it fits one category that the settings turn on
+- all of it fits categories that the settings turn on
   (`references/categories.md` defines each);
 - `sh .agents/skills/unattended-work/classify.sh` exits 0: the change is
   within `max-lines-unreviewed` and touches no path that always goes to
@@ -74,7 +76,8 @@ When you are not sure, it goes to review.
 
 Only collaborators set labels, so `automerge` on an issue is the
 maintainer's approval of the result it describes. Its PR merges when its
-checks pass, with no category and no size limit, unless it touches the
+checks pass, with no category and no size limit (of `classify.sh`, only
+the paths count), unless it touches the
 first item of "Always for review", changes `.agents/settings.yml`, this
 skill or a rule about approvals or merging, deletes content, data or
 features, or differs from what the issue describes.
@@ -91,12 +94,13 @@ features, or differs from what the issue describes.
    ("Work in a worktree" in the `guidelines` skill).
 4. **Check:** the commands under "Checks" in the `project` skill for what
    changed, then the `housekeeping` short pass. With
-   `merge-without-review: all`, run every check the project has. Then
-   classify again: when the diff no longer fits, it goes to review.
+   `merge-without-review: all`, run every check the project has. Commit,
+   and classify again: when the diff no longer fits, it goes to review.
 5. **Open the PR** with `Closes #N`, and one of these lines:
    `Unattended: merged without review (<category, or "automerge label">)`
    or `Unattended: needs review (<reason>)`.
-6. **Merge** with `sh .agents/skills/guidelines/merge.sh <number>`, then
+6. **Merge:** run `classify.sh` again, then
+   `sh .agents/skills/guidelines/merge.sh <number>`, then
    `worktree.sh done`. For review: leave it open once its checks finish.
 7. **Stop** when a fix still fails after two rounds: make the PR a draft,
    comment what fails, and go on.

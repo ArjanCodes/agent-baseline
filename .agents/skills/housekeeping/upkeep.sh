@@ -3,7 +3,7 @@
 # next. Changes nothing. Run from the repository root.
 #   sh .agents/skills/housekeeping/upkeep.sh
 dir=$(dirname "$0")
-base=$(sh "$dir/../guidelines/settings.sh" branch)
+base=$(sh "$dir/../guidelines/settings.sh" branch) || exit 1
 git fetch -q --prune origin
 
 echo "== Open Dependabot alerts"
@@ -17,9 +17,9 @@ echo "== Section references in the skills that no longer hold"
 sh "$dir/check-skill-refs.sh"
 
 if [ -f docs/architecture.md ]; then
-  commit=$(grep -oE '\b[0-9a-f]{7,40}\b' docs/architecture.md | head -n 1)
+  commit=$(grep -m 1 'as of' docs/architecture.md | grep -oE '\b[0-9a-f]{7,40}\b' | head -n 1)
   if [ -n "$commit" ] && git cat-file -e "$commit^{commit}" 2>/dev/null; then
-    echo "== Commits since docs/architecture.md: $(git rev-list --count "$commit..origin/$base")"
+    echo "== Commits that changed code since docs/architecture.md: $(git rev-list --count "$commit..origin/$base" -- . ':!docs' ':!*.md')"
   else
     echo "== docs/architecture.md names no commit of this repo"
   fi
@@ -31,6 +31,9 @@ merged=$(gh pr list --state merged --limit 300 --json closingIssuesReferences \
 gh issue list --state open --limit 500 --json number,title |
   jq -r --argjson merged "$merged" '.[] | select(.number | IN($merged[])) | "#\(.number) \(.title)"'
 
-echo "== Merged branches still on origin"
-git branch -r --merged "origin/$base" | grep -vE "origin/($base|HEAD)( |$)"
+echo "== Branches of merged PRs still on origin"
+gh pr list --state merged --limit 300 --json headRefName --jq '.[].headRefName' | sort -u |
+  while IFS= read -r branch; do
+    [ "$branch" = "$base" ] || ! git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null || echo "origin/$branch"
+  done
 exit 0

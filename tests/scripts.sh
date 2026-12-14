@@ -25,7 +25,11 @@ repo() {
 }
 
 publish() {
-  git -C "$dir.git" fetch -q "$dir" main:main
+  publish_branch main
+}
+
+publish_branch() {
+  git -C "$dir.git" fetch -q "$dir" "$1:$1"
   git fetch -q origin
 }
 
@@ -46,6 +50,13 @@ printf 'merge-method: squash\ninvolvement:\n  review: sometimes\n' >.agents/sett
 check "settings: a valid value wins" '[ "$(sh "$skills/guidelines/settings.sh" merge-method 2>/dev/null)" = squash ]'
 check "settings: an unknown value falls back to the default" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review 2>/dev/null)" = on-pr ]'
 check "settings: an unknown value is reported" 'sh "$skills/guidelines/settings.sh" branch 2>&1 >/dev/null | grep -q "involvement.review"'
+printf 'involvement:\nbranch:\n' >.agents/settings.yml
+check "settings: an empty section keeps its defaults" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ] && [ "$(sh "$skills/guidelines/settings.sh" branch)" = main ]'
+printf 'unattended:\n  merge-without-review: [docs, typoo]\n' >.agents/settings.yml
+check "settings: an unknown category leaves only the known ones" '[ "$(sh "$skills/guidelines/settings.sh" unattended.merge-without-review 2>/dev/null)" = docs ]'
+check "settings: an unknown setting fails" '! sh "$skills/guidelines/settings.sh" nope 2>/dev/null'
+mkdir -p "$tmp/noyq" && ln -sf "$(command -v jq)" "$tmp/noyq/jq"
+check "settings: fails without yq" '! PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" branch 2>/dev/null'
 
 # worktree.sh
 repo worktree
@@ -54,6 +65,12 @@ check "worktree: new makes a worktree on a new branch" '[ "$(git -C "$path" bran
 sh "$skills/guidelines/worktree.sh" done topic
 check "worktree: done removes the worktree and the branch" '[ ! -d "$path" ] && ! git rev-parse -q --verify topic >/dev/null'
 check "worktree: refuses an unknown command" '! sh "$skills/guidelines/worktree.sh" make x 2>/dev/null'
+path=$(sh "$skills/guidelines/worktree.sh" new inside)
+check "worktree: done refuses to run inside the worktree" '! (cd "$path" && sh "$skills/guidelines/worktree.sh" done inside 2>/dev/null) && [ -d "$path" ]'
+git switch -q -c dev && publish_branch dev && git switch -q main
+mkdir -p .agents && printf 'branch: dev\n' >.agents/settings.yml
+path=$(sh "$skills/guidelines/worktree.sh" new fromdev)
+check "worktree: starts from the branch setting" '[ "$(git -C "$path" rev-parse HEAD)" = "$(git rev-parse origin/dev)" ]'
 
 # merge.sh
 repo merge
@@ -65,6 +82,10 @@ sh "$skills/guidelines/merge.sh" 7 >/dev/null
 check "merge: merges with the merge method once checks pass" 'grep -qx "pr merge 7 --squash --delete-branch" "$tmp/gh.log"'
 stub 'case $1$2 in prchecks) echo "build fail"; case "$*" in *--watch*) exit 1;; esac;; esac'
 check "merge: refuses when a check fails" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+printf 'merge-method: merge\n' >.agents/settings.yml
+stub ''
+MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null
+check "merge: merges a PR on which no check starts" 'grep -qx "pr merge 8 --merge --delete-branch" "$tmp/gh.log"'
 printf 'involvement:\n  merge: maintainer\n' >.agents/settings.yml
 stub ''
 sh "$skills/guidelines/merge.sh" 7 >/dev/null
@@ -80,7 +101,7 @@ check "labels: creates the missing labels only" 'grep -qx "label create too-big"
 repo pick
 stub 'case "$*" in
   *in:body*) echo 5;;
-  *closingIssuesReferences*) echo "[3]";;
+  *closingIssuesReferences*) echo "[3,8]";;
   api*) cat <<JSON
 [{"number":1,"title":"one","author_association":"OWNER","assignees":[],"labels":[]},
  {"number":2,"title":"pr","author_association":"OWNER","assignees":[],"labels":[],"pull_request":{}},
@@ -88,7 +109,10 @@ stub 'case "$*" in
  {"number":4,"title":"stranger","author_association":"NONE","assignees":[],"labels":[]},
  {"number":5,"title":"assigned","author_association":"MEMBER","assignees":[{}],"labels":[]},
  {"number":6,"title":"asked","author_association":"MEMBER","assignees":[],"labels":[{"name":"question"}]},
- {"number":7,"title":"seven","author_association":"COLLABORATOR","assignees":[],"labels":[{"name":"bug"}]}]
+ {"number":7,"title":"seven","author_association":"COLLABORATOR","assignees":[],"labels":[{"name":"bug"}]},
+ {"number":8,"title":"named in a PR","author_association":"OWNER","assignees":[],"labels":[]},
+ {"number":9,"title":"big","author_association":"OWNER","assignees":[],"labels":[{"name":"too-big"}]},
+ {"number":10,"title":"no","author_association":"OWNER","assignees":[],"labels":[{"name":"wontfix"}]}]
 JSON
   ;;
 esac'
@@ -108,6 +132,15 @@ check "classify: more than the limit goes to review" '! sh "$skills/unattended-w
 git reset -q --hard HEAD~1
 mkdir -p .github && echo x >.github/x.yml && git add . && git commit -qm gh
 check "classify: .github/ goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+git reset -q --hard HEAD~1
+mkdir -p .agents/skills/guidelines && echo x >.agents/skills/guidelines/SKILL.md && git add . && git commit -qm rule
+check "classify: a merge rule goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+git reset -q --hard HEAD~1
+echo uncommitted >>small.txt
+check "classify: refuses uncommitted changes" 'sh "$skills/unattended-work/classify.sh" origin/main >/dev/null 2>&1; [ $? = 2 ]'
+git checkout -q small.txt
+git mv package-lock.json renamed.lock 2>/dev/null; git mv renamed.lock yarn.lock && git commit -qm rename
+check "classify: a renamed lockfile doesn't count" 'sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
 
 # release.sh
 repo release
@@ -116,6 +149,24 @@ printf '# Changelog\n\n## 1.2.0 — 6 December 2026\n\n- A thing.\n' >CHANGELOG.
 git add . && git commit -qm notes && publish
 check "release: refuses a version with a v" 'sh "$skills/release/release.sh" tag v1.2.0 r.yml 2>/dev/null; [ $? = 2 ]'
 check "release: refuses notes for another version" '! sh "$skills/release/release.sh" tag 1.3.0 r.yml 2>/dev/null && ! git rev-parse -q --verify v1.3.0 >/dev/null'
+stub 'case "$*" in
+  "run list"*) echo 41;;
+  "release view"*isDraft*) echo false;;
+  "release view"*body*) printf "## 1.2.0\n\n- A thing.\n";;
+esac'
+RELEASE_WAIT=1 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null
+check "release: tags, waits for CI and the release, and checks the notes" 'git ls-remote --tags origin | grep -q "refs/tags/v1.2.0" && grep -q "run watch 41 --exit-status" "$tmp/gh.log"'
+stub 'case "$*" in
+  "run list"*) echo 41;;
+  "release view"*isDraft*) echo false;;
+  "release view"*body*) echo "Other notes";;
+esac'
+sh "$skills/release/release.sh" undo 1.2.0
+check "release: undo removes the tag" '! git ls-remote --tags origin | grep -q "v1.2.0" && ! git rev-parse -q --verify v1.2.0 >/dev/null'
+check "release: refuses a release without the notes" '! RELEASE_WAIT=1 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null 2>&1'
+stub 'case "$*" in "run list"*) echo 41;; "run watch"*) exit 1;; esac'
+git tag -d v1.2.0 >/dev/null 2>&1; git push -q origin :refs/tags/v1.2.0 2>/dev/null
+check "release: refuses when CI on main failed" '! RELEASE_WAIT=1 sh "$skills/release/release.sh" prs >/dev/null 2>&1'
 echo dirty >x && git add x
 check "release: refuses a checkout with changes" '! sh "$skills/release/release.sh" prs 2>/dev/null'
 
@@ -154,6 +205,26 @@ chmod +x "$tmp/bin/curl"
 out=$(sh "$skills/site-audit/audit.sh" headers https://example.test)
 check "audit: names a missing header" 'printf "%s\n" "$out" | grep -q "content-security-policy" && ! printf "%s\n" "$out" | grep -q "referrer"'
 rm "$tmp/bin/curl"
+
+# audit.sh pages
+mkdir -p "$tmp/site/blog"
+touch "$tmp/site/index.html" "$tmp/site/blog/index.html"
+cat >"$tmp/bin/npx" <<'NPX'
+#!/bin/sh
+case "$*" in
+  *lighthouse*)
+    out=$(printf '%s\n' "$@" | sed -n 's/^--output-path=//p')
+    score=1; case "$*" in *blog*) score=0.8;; esac
+    printf '{"categories":{"performance":{"score":%s,"auditRefs":[{"id":"x"}]},"accessibility":{"score":1,"auditRefs":[]},"best-practices":{"score":1,"auditRefs":[]},"seo":{"score":1,"auditRefs":[]}},"audits":{"x":{"id":"x","title":"Slow","score":0.5,"scoreDisplayMode":"numeric"}}}' "$score" >"$out";;
+  *pa11y*) case "$*" in *blog*) echo "boom" >&2; exit 2;; *) echo "[]";; esac;;
+esac
+NPX
+chmod +x "$tmp/bin/npx"
+out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site")
+check "audit: a low score fails and names the audit" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" >/dev/null && printf "%s\n" "$out" | grep -q "x: Slow"'
+check "audit: pa11y that can't run fails" 'printf "%s\n" "$out" | grep -q "/blog/: pa11y could not run"'
+check "audit: a skipped folder is left out" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog | grep -q blog'
+rm "$tmp/bin/npx"
 
 # check-skill-refs.sh
 repo refs

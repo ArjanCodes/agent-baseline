@@ -10,6 +10,7 @@ doc=${1:-docs/architecture.md}
 [ -f "$doc" ] || { echo "No $doc." >&2; exit 1; }
 files=$(git ls-files)
 status=0
+set -f
 
 # shellcheck disable=SC2016
 for name in $(grep -oE '`[^` <>]+`' "$doc" | tr -d '`' | sort -u); do
@@ -26,7 +27,9 @@ for name in $(grep -oE '`[^` <>]+`' "$doc" | tr -d '`' | sort -u); do
   esac
 done
 
-if grep -q '^```mermaid' "$doc"; then
+if grep -q '^```mermaid' "$doc" && ! command -v npx >/dev/null; then
+  echo "No npx to check the Mermaid diagrams: keep to plain syntax (no HTML in labels, quote labels with brackets or parentheses)."
+elif grep -q '^```mermaid' "$doc"; then
   out=$(mktemp -d)
   if ! npx -y @mermaid-js/mermaid-cli -i "$doc" -o "$out/out.md" </dev/null >"$out/log" 2>&1; then
     cat "$out/log"

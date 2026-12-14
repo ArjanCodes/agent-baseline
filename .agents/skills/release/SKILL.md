@@ -34,9 +34,10 @@ skill. Where that section says more, it wins.
      "Release notes for X.Y.Z" with the `documentation` label.
 4. **Tag:** `sh .agents/skills/release/release.sh tag X.Y.Z <release
    workflow file>`. It checks `main` and the notes, tags, waits for the
-   workflow and checks the release is not a draft. Then check the files
-   it lists, and that what was released works, as "Release" in the
-   `project` skill says.
+   workflow, and checks the release is not a draft and shows the notes.
+   Then check the files it lists, and that what was released works, as
+   "Release" in the `project` skill says. A project whose "Release"
+   section makes releases another way follows that section instead.
 
 ## When it fails
 

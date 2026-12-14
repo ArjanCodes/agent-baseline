@@ -19,7 +19,7 @@ issue, except where this list says the summary.
      are public, so an issue is safe.
    - **Suppressions:** take each one out in the throwaway worktree and run
      the checks. Put the ones that pass without it in one issue.
-   - **Skills:** fix the broken section references it lists. Check that
+   - **Skills:** file the broken section references it lists. Check that
      each gotcha in `.agents/skills/` is still true and that the file,
      function or setting it names exists. File the stale and duplicate
      ones in one issue; one in a shared skill goes in the summary.

@@ -26,20 +26,27 @@ pages)
     chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   [ -n "$chrome" ] || chrome=$(command -v google-chrome chromium chromium-browser | head -n 1)
   export PUPPETEER_EXECUTABLE_PATH="$chrome" CHROME_PATH="$chrome"
-  pages=$(cd "$build" && find . -name '*.html' | sed 's|^\./||' | sort)
+  list=$out/pages
+  (cd "$build" && find . -name '*.html' | sed 's|^\./||' | sort) >"$list"
   for skip in "$@"; do
-    pages=$(printf '%s\n' "$pages" | grep -v "^${skip%/}/")
+    grep -v "^${skip%/}/" "$list" >"$list.new"
+    mv "$list.new" "$list"
   done
   printf '%-40s %-8s %5s %5s %5s %5s\n' page device perf a11y bp seo
-  for page in $pages; do
+  while IFS= read -r page; do
     path=/$(printf '%s' "$page" | sed -E 's|(^\|/)index\.html$|\1|')
     for device in mobile desktop; do
       preset=
       [ "$device" = desktop ] && preset=--preset=desktop
+      rm -f "$out/lh.json"
       npx -y lighthouse@12 "$url$path" --quiet --chrome-flags="--headless=new" $preset \
-        --output=json --output-path="$out/lh.json" >/dev/null 2>&1 ||
-        { echo "$path: Lighthouse could not run ($device)"; status=1; continue; }
-      line=$(jq -r '[.categories[] | (.score * 100 | round)] | @tsv' "$out/lh.json")
+        --output=json --output-path="$out/lh.json" >/dev/null 2>&1 </dev/null
+      line=$(jq -r '[.categories[] | ((.score // 0) * 100 | round)] | @tsv' "$out/lh.json" 2>/dev/null)
+      if [ "$(printf '%s' "$line" | wc -w)" -ne 4 ]; then
+        echo "$path: Lighthouse could not run ($device)"
+        status=1
+        continue
+      fi
       # shellcheck disable=SC2086
       set -- $line
       printf '%-40s %-8s %5s %5s %5s %5s\n' "$path" "$device" "$1" "$2" "$3" "$4"
@@ -50,16 +57,21 @@ pages)
           | "    \(.id): \(.title)"' "$out/lh.json" | sort -u
       fi
     done
-    npx -y pa11y@9 --runner axe --runner htmlcs --wait 1000 --reporter json \
-      "$url$path" >"$out/pa11y.json" 2>/dev/null
+    if ! npx -y pa11y@9 --runner axe --runner htmlcs --wait 1000 --reporter json \
+      "$url$path" >"$out/pa11y.json" 2>"$out/pa11y.log" </dev/null &&
+      ! jq -e 'type == "array"' "$out/pa11y.json" >/dev/null 2>&1; then
+      echo "$path: pa11y could not run: $(tail -n 1 "$out/pa11y.log")"
+      status=1
+      continue
+    fi
     found=$(jq -r '.[] | select(.runnerExtras.needsFurtherReview | not)
-      | "    \(.runner) \(.code) \(.selector)"' "$out/pa11y.json" 2>/dev/null)
+      | "    \(.runner) \(.code) \(.selector)"' "$out/pa11y.json")
     if [ -n "$found" ]; then
       echo "$path: accessibility"
       echo "$found"
       status=1
     fi
-  done
+  done <"$list"
   echo "Lighthouse reports: $out"
   ;;
 links)
@@ -67,7 +79,7 @@ links)
   npx -y linkinator@6 "$url/" --recurse || status=1
   ;;
 headers)
-  headers=$(curl -sIL "$url/")
+  headers=$(curl -sIL "$url/" | tr -d '\r' | awk '/^HTTP\//{block=""} {block=block $0 "\n"} END{printf "%s", block}')
   for header in strict-transport-security 'x-content-type-options: *nosniff' referrer-policy \
     permissions-policy x-frame-options 'content-security-policy:.*frame-ancestors'; do
     printf '%s\n' "$headers" | grep -qiE "^$header" ||

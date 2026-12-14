@@ -3,16 +3,17 @@
 # room the run has. Run from the repository root.
 #   sh .agents/skills/unattended-work/pick.sh
 # An issue qualifies when it is open, opened by a collaborator, assigned to
-# nobody, has no open PR that closes it, and has none of the labels
+# nobody, has no open PR that closes or names it, and has none of the labels
 # question, too-big or wontfix.
 settings=$(dirname "$0")/../guidelines/settings.sh
-per_run=$(sh "$settings" unattended.prs-per-run)
-queue_max=$(sh "$settings" unattended.review-queue)
+per_run=$(sh "$settings" unattended.prs-per-run) || exit 1
+queue_max=$(sh "$settings" unattended.review-queue) || exit 1
 
 queue=$(gh pr list --state open --limit 500 --search '"Unattended: needs review" in:body' \
   --json number --jq 'length')
-taken=$(gh pr list --state open --limit 500 --json closingIssuesReferences \
-  --jq '[.[].closingIssuesReferences[].number]')
+taken=$(gh pr list --state open --limit 500 --json closingIssuesReferences,title,body \
+  --jq '[.[] | (.closingIssuesReferences[].number),
+    ((.title + " " + .body) | scan("#([0-9]+)") | .[0] | tonumber)] | unique')
 
 echo "PRs this run: at most $per_run"
 if [ "$queue" -ge "$queue_max" ]; then

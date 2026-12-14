@@ -16,13 +16,14 @@ The code quality rules. Where the `project` skill says more, it wins.
   finding in this change when the fix stays in the files the change
   touches and keeps the change's purpose. Anything else becomes an issue
   ("Tracking work in GitHub issues" in the `guidelines` skill).
-- **Full pass:** when asked for housekeeping or a cleanup, and once a
-  week. Ask the same questions of a folder, a module or the whole repo,
+- **Full pass:** when asked for housekeeping or a cleanup, and when
+  scheduled (weekly). Ask the same questions of a folder, a module or the whole repo,
   then follow `references/full-pass.md`. For a website (the `project` skill has a "Website"
   section), a full pass of the whole repo runs the `site-audit` skill
   too.
 - **The full pass changes nothing**: no commits, branches, PRs, merges or
-  deleted branches. Each finding becomes an issue. To
+  deleted branches. Each finding becomes an issue, except a security
+  problem, which goes only in the summary. To
   try something, such as removing a suppression, use a throwaway worktree
   and remove it afterwards.
 - "Nothing to tidy" is a valid result.
@@ -50,8 +51,9 @@ The code quality rules. Where the `project` skill says more, it wins.
    home. Parts talk through small interfaces, never each other's
    internals. An abstraction hides something real. Restructure only to
    make the code clearer now.
-6. **Easier to work on.** Would a better name, a test for the case just
-   fixed, or a gotcha in a skill save the next person time? Do the docs
+6. **Easier to work on.** Would a better name, a short comment saying
+   _why_, a test for the case just fixed, or a gotcha in a skill save the
+   next person time? Do the docs
    (READMEs, `docs/`) still match the code? When the change adds, removes
    or renames a part, a boundary, a stored format or a main flow, update
    `docs/architecture.md` in the same change (the `architecture` skill).

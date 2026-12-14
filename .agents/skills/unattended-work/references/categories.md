@@ -1,7 +1,8 @@
 # The categories of "Merge without review"
 
 `unattended.merge-without-review` in the settings is a list of these
-names, `all` or `none`. A PR fits a category only when all of it does.
+names, `all` or `none`. A PR fits only when each part of it fits a
+category that is on.
 
 ## On by default
 
@@ -44,7 +45,7 @@ Nothing a person sees changes:
   goes to review.
 - **`refactors`**: simpler code with the same behaviour, where the
   existing tests pass unchanged.
-- **`performance`**: a win with the same behaviour and no new cache,
+- **`performance`**: a cheap win with the same behaviour and no new cache,
   state or dependency.
 
 Something visible or wider changes:

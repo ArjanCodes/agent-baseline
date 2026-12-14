@@ -1,14 +1,13 @@
 <!--
 Fill in each section from the code. Keep a section only when the project
-has it: a library may need only 1, 2, 3 and its public API; a CLI or a
-small site 1, one diagram and 4. Keep each section as short as it can be
+has it: a library may need only In one paragraph, Concepts and Parts,
+with its public API under Parts; a CLI or a small site In one paragraph,
+one diagram and Where things live. Keep each section as short as it can be
 while true, and link to a design doc for detail.
 
 Diagrams: Mermaid in ```mermaid blocks, no pictures. One idea per diagram,
 at most 12 boxes: split a bigger one. Label every arrow with what goes
-over it. Use the code's names, so a reader can grep for them. Without
-mermaid-cli, keep to plain syntax: no HTML in labels, and quote a label
-with brackets or parentheses: A["sync (git)"].
+over it. Use the code's names, so a reader can grep for them.
 
 Delete this comment.
 -->

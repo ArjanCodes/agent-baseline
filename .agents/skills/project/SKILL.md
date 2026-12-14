@@ -64,6 +64,8 @@ CI runs these too. Run the ones for the parts you touched.
 
 ## Website
 
+<!-- Delete this section if the project isn't a website. -->
+
 - Build: `<build command>`, into `<dist/>`.
 - Serve the build: `<preview command>`, on `<local url>`.
 - The live site: `https://<your domain>/`.

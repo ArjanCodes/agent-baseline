@@ -29,9 +29,10 @@ scripts from the repository root.
   tool makes worktrees, let it make one instead. Work that only reads the
   code needs none.
 - Install the dependencies in it ("Setup" in the `project` skill).
-- After the merge, run `sh .agents/skills/guidelines/worktree.sh done
-  <branch>` before you hand the work back. A PR that waits for review
-  keeps its worktree.
+- After the merge, leave the worktree and run
+  `sh .agents/skills/guidelines/worktree.sh done <branch>` before you hand
+  the work back. When it says the dependencies changed, install them. A
+  PR that waits for review keeps its worktree.
 
 ## Before and while you build
 
@@ -99,8 +100,8 @@ maintainer decides where it goes. The project may say more under
 
 - Before you start, look for the issue:
   `gh issue list --search "<words>" --state all`. If none exists, open
-  one from `templates/issue.md`. Skip the issue only when the change fits
-  the `typos` or `links` category of the `unattended-work` skill.
+  one from `templates/issue.md`. Skip the issue only for a typo, a dead
+  link, or a fix that changes one line.
 - Give each issue one label for its kind: `bug`, `enhancement` (a feature
   or a change in behaviour), `chore` (dependencies, CI, refactoring,
   tests, tooling) or `documentation`.

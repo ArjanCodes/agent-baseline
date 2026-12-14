@@ -3,24 +3,35 @@
 #   sh .agents/skills/release/release.sh prs
 #     checks the main checkout, then lists the PRs merged since the last tag
 #   sh .agents/skills/release/release.sh tag <X.Y.Z> <release workflow file>
-#     checks CHANGELOG.md and main, tags, and waits for the release
+#     checks CHANGELOG.md and main, tags, waits for the release, and checks
+#     it is no draft and shows the notes
 #   sh .agents/skills/release/release.sh undo <X.Y.Z>
 #     deletes the release and the tag
 set -e
-base=$(sh "$(dirname "$0")/../guidelines/settings.sh" branch)
+base=$(sh "$(dirname "$0")/../guidelines/settings.sh" branch) || exit 1
 
 ready() {
-  git switch -q "$base"
-  git pull -q --ff-only
   if [ -n "$(git status --porcelain)" ]; then
     echo "The checkout has uncommitted changes." >&2
     exit 1
   fi
-  run=$(gh run list --branch "$base" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-  if [ -n "$run" ] && ! gh run watch "$run" --exit-status >/dev/null; then
-    echo "The last CI run on $base failed: https://github.com/$(gh repo view --json nameWithOwner --jq .nameWithOwner)/actions/runs/$run" >&2
-    exit 1
+  git switch -q "$base"
+  git pull -q --ff-only
+  sha=$(git rev-parse HEAD)
+  runs=
+  for _ in $(seq "${RELEASE_WAIT:-12}"); do
+    runs=$(gh run list --branch "$base" --commit "$sha" --json databaseId --jq '.[].databaseId')
+    [ -n "$runs" ] && break
+    sleep 5
+  done
+  if [ -z "$runs" ]; then
+    echo "No CI run on $base at ${sha%"${sha#???????}"}: the last run on $base counts." >&2
+    runs=$(gh run list --branch "$base" --limit 1 --json databaseId --jq '.[].databaseId')
   fi
+  for run in $runs; do
+    gh run watch "$run" --exit-status >/dev/null ||
+      { echo "CI run $run on $base failed: fix it before you release." >&2; exit 1; }
+  done
 }
 
 version_ok() {
@@ -71,12 +82,19 @@ tag)
     echo "The release v$version is a draft." >&2
     exit 1
   fi
+  first=$(sed -n '/^## /,$p' CHANGELOG.md | sed -n '2,$p' | grep -m 1 -v '^[[:space:]]*$')
+  if ! gh release view "v$version" --json body --jq .body | grep -qF -- "$first"; then
+    echo "The release v$version does not show the notes of CHANGELOG.md: $first" >&2
+    exit 1
+  fi
   echo "Released v$version. Files:"
   gh release view "v$version" --json assets --jq '.assets[].name'
   ;;
 undo)
   version_ok "$2"
-  gh release delete "v$2" --yes 2>/dev/null || true
+  if gh release view "v$2" >/dev/null 2>&1; then
+    gh release delete "v$2" --yes
+  fi
   git push -q origin ":refs/tags/v$2"
   git tag -d "v$2"
   ;;

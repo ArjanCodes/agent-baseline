@@ -1,7 +1,8 @@
 # The project's settings for the skills in .agents/skills/. No line has to
 # be here: a missing line, or no file at all, means the default, which is
 # the value shown. Take the "# " off a line to change it. What each
-# setting does is in the skills that use it. To see the settings in effect:
+# setting does is in the baseline README, under "Settings". To see the
+# settings in effect, run:
 # sh .agents/skills/guidelines/settings.sh
 
 # skills:
