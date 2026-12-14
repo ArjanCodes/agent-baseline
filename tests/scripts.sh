@@ -36,7 +36,29 @@ publish_branch() {
 
 stub() {
   mkdir -p "$tmp/bin"
-  printf '#!/bin/sh\necho "$*" >>"%s/gh.log"\n%s\n' "$tmp" "$1" >"$tmp/bin/gh"
+  cat >"$tmp/bin/gh" <<GH
+#!/bin/sh
+tmp=$tmp
+echo "\$*" >>"\$tmp/gh.log"
+filter=
+previous=
+for arg in "\$@"; do
+  [ "\$previous" = --jq ] && filter=\$arg
+  previous=\$arg
+done
+answer() {
+$1
+:
+}
+out=\$(answer "\$@")
+status=\$?
+if [ -n "\$filter" ] && [ -n "\$out" ]; then
+  printf '%s\n' "\$out" | jq -r "\$filter" || exit 1
+elif [ -n "\$out" ]; then
+  printf '%s\n' "\$out"
+fi
+exit "\$status"
+GH
   chmod +x "$tmp/bin/gh"
   : >"$tmp/gh.log"
 }
@@ -101,15 +123,19 @@ check "merge: leaves the merge to the maintainer when the settings say so" '! gr
 check "merge: exits 2 for the maintainer" 'sh "$skills/guidelines/merge.sh" 7 >/dev/null; [ $? = 2 ]'
 
 # labels.sh
-stub 'case $1$2 in labellist) printf "bug\nchore\n";; esac'
+stub 'case $1$2 in labellist) echo "[{\"name\":\"bug\"},{\"name\":\"chore\"}]";; esac'
 sh "$skills/guidelines/labels.sh"
 check "labels: creates the missing labels only" 'grep -qx "label create too-big" "$tmp/gh.log" && ! grep -qx "label create bug" "$tmp/gh.log"'
 
 # pick.sh
 repo pick
 stub 'case "$*" in
-  *in:body*) echo 5;;
-  *closingIssuesReferences*) echo "[3,8]";;
+  *in:body*) echo "[{\"number\":11},{\"number\":12},{\"number\":13},{\"number\":14},{\"number\":15}]";;
+  *closingIssuesReferences*) cat <<JSON
+[{"closingIssuesReferences":[{"number":3}],"title":"Take three","body":"Follow-up: #1"},
+ {"closingIssuesReferences":[],"title":"Eight (#20)","body":"This closes #8.\\n\\nNot in scope: #1, see also #7"}]
+JSON
+  ;;
   api*) cat <<JSON
 [{"number":1,"title":"one","author_association":"OWNER","assignees":[],"labels":[]},
  {"number":2,"title":"pr","author_association":"OWNER","assignees":[],"labels":[],"pull_request":{}},
@@ -126,6 +152,7 @@ JSON
 esac'
 out=$(sh "$skills/unattended-work/pick.sh")
 check "pick: lists only the issues a run may take" '[ "$(printf "%s\n" "$out" | grep -c "^#")" = 2 ] && printf "%s\n" "$out" | grep -q "^#7"'
+check "pick: an issue an open PR only names as a follow-up stays free" 'printf "%s\n" "$out" | grep -q "^#1	"'
 check "pick: says when the review queue is full" 'printf "%s\n" "$out" | grep -q "full"'
 
 # classify.sh
@@ -156,25 +183,35 @@ stub ''
 printf '# Changelog\n\n## 1.2.0 — 6 December 2026\n\n- A thing.\n' >CHANGELOG.md
 git add . && git commit -qm notes && publish
 check "release: refuses a version with a v" 'sh "$skills/release/release.sh" tag v1.2.0 r.yml 2>/dev/null; [ $? = 2 ]'
-check "release: refuses notes for another version" '! sh "$skills/release/release.sh" tag 1.3.0 r.yml 2>/dev/null && ! git rev-parse -q --verify v1.3.0 >/dev/null'
+check "release: refuses notes for another version" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.3.0 r.yml 2>/dev/null && ! git rev-parse -q --verify v1.3.0 >/dev/null'
+check "release: says when the branch has no CI run" 'RELEASE_WAIT=0 sh "$skills/release/release.sh" prs 2>&1 >/dev/null | grep -q "No CI run on main: nothing to wait for"'
+runs() { printf '[{"databaseId":%s,"headSha":"%s","createdAt":"%s"}]\n' "$1" "$(git rev-parse HEAD)" "$2" >"$tmp/runs.json"; }
+printf '{"isDraft":false}\n' >"$tmp/draft.json"
+printf '{"body":"## 1.2.0\\n\\n- A thing.\\n"}\n' >"$tmp/notes.json"
+runs 41 "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 stub 'case "$*" in
-  "run list"*) echo 41;;
-  "release view"*isDraft*) echo false;;
-  "release view"*body*) printf "## 1.2.0\n\n- A thing.\n";;
+  "run list"*) cat "$tmp/runs.json";;
+  "release view"*isDraft*) cat "$tmp/draft.json";;
+  "release view"*body*) cat "$tmp/notes.json";;
 esac'
-RELEASE_WAIT=1 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null
+RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null
 check "release: tags, waits for CI and the release, and checks the notes" 'git ls-remote --tags origin | grep -q "refs/tags/v1.2.0" && grep -q "run watch 41 --exit-status" "$tmp/gh.log"'
-stub 'case "$*" in
-  "run list"*) echo 41;;
-  "release view"*isDraft*) echo false;;
-  "release view"*body*) echo "Other notes";;
-esac'
 sh "$skills/release/release.sh" undo 1.2.0
 check "release: undo removes the tag" '! git ls-remote --tags origin | grep -q "v1.2.0" && ! git rev-parse -q --verify v1.2.0 >/dev/null'
-check "release: refuses a release without the notes" '! RELEASE_WAIT=1 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null 2>&1'
-stub 'case "$*" in "run list"*) echo 41;; "run watch"*) exit 1;; esac'
-git tag -d v1.2.0 >/dev/null 2>&1; git push -q origin :refs/tags/v1.2.0 2>/dev/null
-check "release: refuses when CI on main failed" '! RELEASE_WAIT=1 sh "$skills/release/release.sh" prs >/dev/null 2>&1'
+printf '{"body":"Other notes"}\n' >"$tmp/notes.json"
+check "release: refuses a release without the notes" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null 2>&1'
+sh "$skills/release/release.sh" undo 1.2.0
+runs 40 2026-01-01T00:00:00Z
+check "release: a run of the commit from before the tag push does not count" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml 2>"$tmp/release.err" >/dev/null && grep -q "did not start" "$tmp/release.err"'
+sh "$skills/release/release.sh" undo 1.2.0
+stub 'case "$*" in "run list"*) cat "$tmp/runs.json";; "run watch"*) exit 1;; esac'
+check "release: refuses when CI on main failed" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" prs >/dev/null 2>&1'
+git tag v1.0.0 && git commit -q --allow-empty -m later && publish
+printf '[{"number":5,"title":"Five","body":"","mergeCommit":{"oid":"%s"}},{"number":4,"title":"Four","body":"","mergeCommit":{"oid":"%s"}}]\n' \
+  "$(git rev-parse HEAD)" "$(git rev-list -n 1 v1.0.0)" >"$tmp/prs.json"
+stub 'case "$*" in "run list"*) cat "$tmp/runs.json";; "pr list"*) cat "$tmp/prs.json";; esac'
+out=$(RELEASE_WAIT=0 sh "$skills/release/release.sh" prs 2>/dev/null)
+check "release: prs lists the PRs merged since the last tag, without the tagged one" 'printf "%s\n" "$out" | grep -q "Last release: v1.0.0" && [ "$(printf "%s\n" "$out" | sed 1d | jq -r "[.[].number] | join(\",\")")" = 5 ]'
 echo dirty >x && git add x
 check "release: refuses a checkout with changes" '! sh "$skills/release/release.sh" prs 2>/dev/null'
 
@@ -196,9 +233,26 @@ check "ui-values: lists colours written out" 'printf "%s\n" "$out" | grep -q "#f
 
 # upkeep.sh
 repo upkeep
-printf 'x = 1  # noqa\n' >a.py && git add . && git commit -qm py && publish
-stub 'case "$*" in *closingIssuesReferences*) echo "[]";; issue*) echo "[]";; esac'
-check "upkeep: lists suppressions" 'sh "$skills/housekeeping/upkeep.sh" 2>/dev/null | grep -q "a.py:1"'
+printf 'x = 1  # noqa\n' >a.py
+printf 'it.skip("a", f)\nsplit.skip(1)\nxit("b", f)\nexit(1)\n' >a.test.js
+git add . && git commit -qm code && publish
+git switch -q -c left && publish_branch left && git switch -q main && git fetch -q origin
+printf '[{"closingIssuesReferences":[{"number":2}],"title":"Two","body":"Follow-up: #1"}]\n' >"$tmp/merged.json"
+printf '[{"number":1,"title":"one"},{"number":2,"title":"two"},{"number":3,"title":"three"}]\n' >"$tmp/issues.json"
+printf '[{"headRefName":"left"},{"headRefName":"gone"},{"headRefName":"main"}]\n' >"$tmp/heads.json"
+printf '[{"security_advisory":{"severity":"high","summary":"Bad"},"dependency":{"package":{"name":"pkg"},"manifest_path":"package.json"}}]\n' >"$tmp/alerts.json"
+stub 'case "$*" in
+  *closingIssuesReferences*) cat "$tmp/merged.json";;
+  *headRefName*) cat "$tmp/heads.json";;
+  issue*) cat "$tmp/issues.json";;
+  api*dependabot*) cat "$tmp/alerts.json";;
+esac'
+out=$(sh "$skills/housekeeping/upkeep.sh" 2>/dev/null)
+check "upkeep: lists suppressions" 'printf "%s\n" "$out" | grep -q "a.py:1"'
+check "upkeep: lists skipped tests, not other names that end in skip or it" 'printf "%s\n" "$out" | grep -q "a.test.js:1:" && printf "%s\n" "$out" | grep -q "a.test.js:3:" && ! printf "%s\n" "$out" | grep -qE "a.test.js:(2|4):"'
+check "upkeep: lists open issues a merged PR closes or names" 'printf "%s\n" "$out" | grep -qx "#1 one" && printf "%s\n" "$out" | grep -qx "#2 two" && ! printf "%s\n" "$out" | grep -q "#3 three"'
+check "upkeep: lists the branches of merged PRs still on origin" 'printf "%s\n" "$out" | grep -qx "origin/left" && ! printf "%s\n" "$out" | grep -qE "origin/(gone|main)$"'
+check "upkeep: lists the Dependabot alerts" 'printf "%s\n" "$out" | grep -q "high  pkg  package.json  Bad"'
 
 # audit.sh headers
 mkdir -p "$tmp/bin"

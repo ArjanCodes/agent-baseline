@@ -32,8 +32,9 @@ issue, except where this list says the summary.
      not run yet.
    - **Architecture:** when commits landed since the commit the document
      names, open an issue to update it (the `architecture` skill).
-   - **The repo:** name the issues a merged PR closes and the merged
-     branches in the summary.
+   - **The repo:** the open issues a merged PR closes or names may be
+     done: check each. Name the done ones and the merged branches in the
+     summary.
 
 ## Filing issues
 
@@ -64,4 +65,4 @@ where the maintainer reads it.
 
 The issues opened and commented on, each with its link and how it can
 merge; what the pass found but filed no issue for; security problems;
-issues that look done and merged branches; or that it found nothing.
+issues that may be done and merged branches; or that it found nothing.

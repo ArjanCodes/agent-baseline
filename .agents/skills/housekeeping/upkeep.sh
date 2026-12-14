@@ -13,7 +13,7 @@ gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq '.[] 
   "\(.security_advisory.severity)  \(.dependency.package.name)  \(.dependency.manifest_path)  \(.security_advisory.summary)"' 2>&1
 
 echo "== Suppressions: take each out in a throwaway worktree and run the checks"
-git grep -nE 'eslint-disable|@ts-(ignore|expect-error|nocheck)|# *noqa|# *type: *ignore|# *pragma: *no cover|pylint: *disable|nolint|rubocop:disable|#\[allow\(|@SuppressWarnings|biome-ignore|prettier-ignore|\b(it|test|describe)\.skip\(|\bx(it|describe)\(|pytest\.mark\.(skip|xfail)|@unittest\.skip|#\[ignore\]|t\.Skip\(' -- ':!.agents/'
+git grep -nE 'eslint-disable|@ts-(ignore|expect-error|nocheck)|# *noqa|# *type: *ignore|# *pragma: *no cover|pylint: *disable|nolint|rubocop:disable|#\[allow\(|@SuppressWarnings|biome-ignore|prettier-ignore|(^|[^A-Za-z0-9_$.])(it|test|describe)\.skip\(|(^|[^A-Za-z0-9_$.])x(it|describe)\(|pytest\.mark\.(skip|xfail)|@unittest\.skip|#\[ignore\]|t\.Skip\(' -- ':!.agents/'
 
 echo "== Section references in the skills that no longer hold"
 sh "$dir/check-skill-refs.sh" --references
@@ -27,9 +27,10 @@ if [ -f docs/architecture.md ]; then
   fi
 fi
 
-echo "== Open issues a merged PR closes"
-merged=$(gh pr list --state merged --limit 300 --json closingIssuesReferences \
-  --jq '[.[].closingIssuesReferences[].number]')
+echo "== Open issues a merged PR closes or names: they may be done, check each"
+merged=$(gh pr list --state merged --limit 300 --json closingIssuesReferences,title,body \
+  --jq '[.[] | (.closingIssuesReferences[].number),
+    ((.title + " " + (.body // "")) | scan("#([0-9]+)") | .[0] | tonumber)] | unique')
 gh issue list --state open --limit 500 --json number,title |
   jq -r --argjson merged "$merged" '.[] | select(.number | IN($merged[])) | "#\(.number) \(.title)"'
 

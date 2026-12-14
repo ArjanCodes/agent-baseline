@@ -3,10 +3,14 @@
 #   sh .agents/skills/release/release.sh prs
 #     checks the main checkout, then lists the PRs merged since the last tag
 #   sh .agents/skills/release/release.sh tag <X.Y.Z> <release workflow file>
-#     checks CHANGELOG.md and main, tags, waits for the release, and checks
-#     it is no draft and shows the notes
+#     checks CHANGELOG.md and main, tags, waits for the run of the release
+#     workflow on that commit that started after the push (30 s of clock
+#     difference allowed), and checks the release is no draft and shows the
+#     notes
 #   sh .agents/skills/release/release.sh undo <X.Y.Z>
 #     deletes the release and the tag
+# RELEASE_WAIT is how many more times it looks for a CI run, 5 s apart (12),
+# and for the release workflow's run, 2 s apart (30).
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
 set -e
@@ -20,16 +24,17 @@ ready() {
   git switch -q "$base"
   git pull -q --ff-only
   sha=$(git rev-parse HEAD)
-  runs=
-  for _ in $(seq "${RELEASE_WAIT:-12}"); do
-    runs=$(gh run list --branch "$base" --commit "$sha" --json databaseId --jq '.[].databaseId')
-    [ -n "$runs" ] && break
+  tries=0
+  until runs=$(gh run list --branch "$base" --commit "$sha" --json databaseId --jq '.[].databaseId') &&
+    [ -n "$runs" ] || [ "$tries" -ge "${RELEASE_WAIT:-12}" ]; do
     sleep 5
+    tries=$((tries + 1))
   done
   if [ -z "$runs" ]; then
     echo "No CI run on $base at ${sha%"${sha#???????}"}: the last run on $base counts." >&2
     runs=$(gh run list --branch "$base" --limit 1 --json databaseId --jq '.[].databaseId')
   fi
+  [ -n "$runs" ] || echo "No CI run on $base: nothing to wait for." >&2
   for run in $runs; do
     gh run watch "$run" --exit-status >/dev/null ||
       { echo "CI run $run on $base failed: fix it before you release." >&2; exit 1; }
@@ -69,14 +74,15 @@ tag)
     exit 1
   fi
   git tag "v$version"
+  pushed=$(($(date -u +%s) - 30))
   git push -q origin "v$version"
   sha=$(git rev-parse HEAD)
-  run=
-  for _ in $(seq 30); do
-    run=$(gh run list --workflow "$workflow" --limit 5 --json databaseId,headSha \
-      --jq ".[] | select(.headSha == \"$sha\") | .databaseId" | head -n 1)
-    [ -n "$run" ] && break
+  tries=0
+  until run=$(gh run list --workflow "$workflow" --limit 5 --json databaseId,headSha,createdAt \
+    --jq ".[] | select(.headSha == \"$sha\" and (.createdAt | fromdateiso8601) >= $pushed) | .databaseId" |
+    head -n 1) && [ -n "$run" ] || [ "$tries" -ge "${RELEASE_WAIT:-30}" ]; do
     sleep 2
+    tries=$((tries + 1))
   done
   [ -n "$run" ] || { echo "$workflow did not start for v$version." >&2; exit 1; }
   gh run watch "$run" --exit-status >/dev/null || { echo "$workflow failed: see run $run." >&2; exit 1; }
