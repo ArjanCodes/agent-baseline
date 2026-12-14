@@ -42,8 +42,11 @@ scripts from the repository root.
   the maintainer a plan (what changes, where, what you leave out) and
   wait for their go. `larger`: the same, but only when the change touches
   more than one part named under "Architecture" in the `project` skill
-  (or more than one top-level folder), adds a dependency, changes stored
-  data or its schema, or leaves a design choice open. `never`: build.
+  (or more than one top-level folder, tests not counted), adds a
+  dependency, changes stored data or its schema, or leaves a design
+  choice open. `never`: build. An unattended run has nobody to wait for,
+  so it follows `unattended-work`: small work only, and an open choice
+  becomes a question on the issue.
 - **Design.** When `docs/architecture.md` exists, read it before a
   change that needs a plan under `larger`, or in a part you have not
   read. Where it and the code disagree, the code wins: fix the document
