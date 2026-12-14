@@ -1,8 +1,9 @@
 #!/bin/sh
 # Lists every reference in the skills to a section that no longer exists:
 # one in another skill ("Checks" in the `project` skill) or in the same
-# file (see "Filing issues"). A section is a heading or a bold label with
-# that name. Run from the repository root:
+# skill (see "Filing issues"). A section is a heading or a bold label with
+# that name, in the skill's SKILL.md or its references/. Run from the
+# repository root:
 #   sh .agents/skills/housekeeping/check-skill-refs.sh
 # It prints nothing and exits 0 when every reference holds.
 
@@ -14,21 +15,23 @@ shared=" $(sed -n 2p .agents/skills/.baseline 2>/dev/null) "
 # The backticks in the patterns below are literal: they match `skill` names.
 # shellcheck disable=SC2016
 problems=$(
-  for file in .agents/skills/*/SKILL.md; do
-    from=$(basename "$(dirname "$file")")
+  for file in .agents/skills/*/SKILL.md .agents/skills/*/references/*.md; do
+    [ -f "$file" ] || continue
+    from=${file#.agents/skills/}
+    from=${from%%/*}
     tr '\n' ' ' <"$file" | tr -s ' ' |
       grep -oE '"[^"]+" in (the )?`[a-z-]+`|(see|as) "[^"]+"( [^i]|\))' |
       sed -E -e 's/^"([^"]+)" in (the )?`([a-z-]+)`$/\3|\1/' \
         -e 's/^(see|as) "([^"]+)".*$/|\2/' |
       while IFS='|' read -r skill section; do
-        target=${skill:+.agents/skills/$skill/SKILL.md}
-        target=${target:-$file}
+        target=.agents/skills/${skill:-$from}/SKILL.md
         if [ ! -f "$target" ]; then
           case $shared in
             (*" $from "*) continue ;;
           esac
           echo "$file: no skill named $skill"
-        elif ! grep -qF -e "# $section" -e "**$section" "$target"; then
+        elif ! cat "$target" "${target%/SKILL.md}"/references/*.md 2>/dev/null |
+          grep -qF -e "# $section" -e "**$section"; then
           echo "$file: no \"$section\" in ${skill:-this file}"
         fi
       done

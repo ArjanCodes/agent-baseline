@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2016,SC2034,SC1010
 # Tests the scripts in .agents/skills/ against throwaway repositories and a
 # stand-in for gh. Run from the repository root: sh tests/scripts.sh
 skills=$(pwd)/.agents/skills
@@ -67,7 +68,7 @@ check "merge: refuses when a check fails" '! sh "$skills/guidelines/merge.sh" 7 
 printf 'involvement:\n  merge: maintainer\n' >.agents/settings.yml
 stub ''
 sh "$skills/guidelines/merge.sh" 7 >/dev/null
-check "merge: leaves the merge to the maintainer when the settings say so" '[ $? = 0 ] || true; ! grep -q "pr merge" "$tmp/gh.log"'
+check "merge: leaves the merge to the maintainer when the settings say so" '! grep -q "pr merge" "$tmp/gh.log"'
 check "merge: exits 2 for the maintainer" 'sh "$skills/guidelines/merge.sh" 7 >/dev/null; [ $? = 2 ]'
 
 # labels.sh
@@ -153,5 +154,15 @@ chmod +x "$tmp/bin/curl"
 out=$(sh "$skills/site-audit/audit.sh" headers https://example.test)
 check "audit: names a missing header" 'printf "%s\n" "$out" | grep -q "content-security-policy" && ! printf "%s\n" "$out" | grep -q "referrer"'
 rm "$tmp/bin/curl"
+
+# check-skill-refs.sh
+repo refs
+mkdir -p .agents/skills/a/references .agents/skills/b
+printf -- '---\nname: a\n---\n\nSee "Moved".\n' >.agents/skills/a/SKILL.md
+printf '## Moved\n' >.agents/skills/a/references/more.md
+printf -- '---\nname: b\n---\n\n"Moved" in the `a` skill.\n' >.agents/skills/b/SKILL.md
+check "refs: a section in a reference file counts" 'sh "$skills/housekeeping/check-skill-refs.sh"'
+printf 'Then see "Gone" here.\n' >>.agents/skills/a/references/more.md
+check "refs: a broken reference in a reference file fails" '! sh "$skills/housekeeping/check-skill-refs.sh" >/dev/null'
 
 exit "$failed"
