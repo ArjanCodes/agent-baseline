@@ -27,7 +27,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
-The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git`, `gh`, `jq` and `yq`.
+The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git` and `gh`. On first use they install `jq` and `yq` when missing (`.agents/skills/guidelines/setup.sh`): with Homebrew if it is there, otherwise `jq` from the system package manager and `yq` from its official release, checked against its SHA-256, into `~/.local/bin`.
 
 Two files exist only for tools that look in their own place: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` imports `AGENTS.md`. Delete them if you don't need them, or add the same for your tool.
 

@@ -5,6 +5,8 @@
 # it merges only when no workflow in .github/workflows/ runs on PRs. Exits
 # 1 when a check fails or is missing or the settings can't be read, and 2
 # when involvement.merge is maintainer: then the maintainer merges.
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$(dirname "$0")/../guidelines/setup.sh"
 dir=$(dirname "$0")
 pr=$1
 [ -n "$pr" ] || { echo "usage: merge.sh <PR number>" >&2; exit 2; }

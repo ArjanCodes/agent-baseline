@@ -14,7 +14,7 @@ for file in .agents/skills/*/SKILL.md; do
   echo "$front" | grep -qE '^description: .{20,}' || fail "$file has no description"
 done
 
-sh .agents/skills/housekeeping/check-skill-refs.sh || fail "section references"
+sh .agents/skills/housekeeping/check-skill-refs.sh --references || fail "section references"
 
 check=.agents/skills/guidelines/check-settings.sh
 tmp=$(mktemp -d)

@@ -5,6 +5,8 @@
 # An issue qualifies when it is open, opened by a collaborator, assigned to
 # nobody, has no open PR that closes or names it, and has none of the labels
 # question, too-big or wontfix.
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$(dirname "$0")/../guidelines/setup.sh"
 settings=$(dirname "$0")/../guidelines/settings.sh
 per_run=$(sh "$settings" unattended.prs-per-run) || exit 1
 queue_max=$(sh "$settings" unattended.review-queue) || exit 1

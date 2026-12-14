@@ -7,6 +7,8 @@
 #     it is no draft and shows the notes
 #   sh .agents/skills/release/release.sh undo <X.Y.Z>
 #     deletes the release and the tag
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$(dirname "$0")/../guidelines/setup.sh"
 set -e
 base=$(sh "$(dirname "$0")/../guidelines/settings.sh" branch) || exit 1
 

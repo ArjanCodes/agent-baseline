@@ -2,6 +2,8 @@
 # Lists what the upkeep part of a full housekeeping pass checks by hand
 # next. Changes nothing. Run from the repository root.
 #   sh .agents/skills/housekeeping/upkeep.sh
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$(dirname "$0")/../guidelines/setup.sh"
 dir=$(dirname "$0")
 base=$(sh "$dir/../guidelines/settings.sh" branch) || exit 1
 git fetch -q --prune origin
@@ -14,7 +16,7 @@ echo "== Suppressions: take each out in a throwaway worktree and run the checks"
 git grep -nE 'eslint-disable|@ts-(ignore|expect-error|nocheck)|# *noqa|# *type: *ignore|# *pragma: *no cover|pylint: *disable|nolint|rubocop:disable|#\[allow\(|@SuppressWarnings|biome-ignore|prettier-ignore|\b(it|test|describe)\.skip\(|\bx(it|describe)\(|pytest\.mark\.(skip|xfail)|@unittest\.skip|#\[ignore\]|t\.Skip\(' -- ':!.agents/'
 
 echo "== Section references in the skills that no longer hold"
-sh "$dir/check-skill-refs.sh"
+sh "$dir/check-skill-refs.sh" --references
 
 if [ -f docs/architecture.md ]; then
   commit=$(grep -m 1 'as of' docs/architecture.md | grep -oE '\b[0-9a-f]{7,40}\b' | head -n 1)

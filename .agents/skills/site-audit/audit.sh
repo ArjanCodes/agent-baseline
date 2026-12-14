@@ -10,6 +10,8 @@
 #   sh .agents/skills/site-audit/audit.sh headers <live url>
 #     security headers, and that http:// redirects to https://
 # Exits 1 when something fails.
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$(dirname "$0")/../guidelines/setup.sh"
 command=$1
 url=${2%/}
 [ -n "$url" ] || { echo "usage: audit.sh pages|links|headers <url> ..." >&2; exit 2; }

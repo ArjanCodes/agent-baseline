@@ -233,6 +233,41 @@ check "audit: pa11y that can't run fails" 'printf "%s\n" "$out" | grep -q "/blog
 check "audit: a skipped folder is left out" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog | grep -q blog'
 rm "$tmp/bin/npx"
 
+# setup.sh
+mkdir -p "$tmp/min" "$tmp/home"
+for tool in grep uname tr mktemp awk cut mkdir mv chmod rm id cat sed head cp jq; do
+  ln -sf "$(command -v "$tool")" "$tmp/min/$tool"
+done
+if command -v sha256sum >/dev/null; then ln -sf "$(command -v sha256sum)" "$tmp/min/sha256sum"; else ln -sf "$(command -v shasum)" "$tmp/min/shasum"; fi
+printf '#!/bin/sh\necho "yq 3.4 (python)"\n' >"$tmp/min/yq-python"
+chmod +x "$tmp/min/yq-python"
+mkdir -p "$tmp/brew"
+cp "$tmp/min/yq-python" "$tmp/brew/yq"
+cat >"$tmp/brew/brew" <<BREW
+#!/bin/sh
+echo "\$*" >>"$tmp/brew.log"
+printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/brew/yq"
+chmod +x "$tmp/brew/yq"
+BREW
+chmod +x "$tmp/brew/brew"
+HOME=$tmp/home PATH=$tmp/brew:$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>/dev/null
+check "setup: installs yq with Homebrew when the yq there is another one" 'grep -qx "install yq" "$tmp/brew.log"'
+printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/release-yq"
+cat >"$tmp/min/curl" <<CURL
+#!/bin/sh
+case "\$*" in
+  *checksums_hashes_order*) printf 'SHA1\nSHA-256\n' >"\$3";;
+  *checksums*) printf 'yq_%s_%s 00 %s\n' "\$(uname -s | tr '[:upper:]' '[:lower:]')" "\$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')" "\$(cat "$tmp/sum")" >"\$3";;
+  *) cp "$tmp/release-yq" "\$3";;
+esac
+CURL
+chmod +x "$tmp/min/curl"
+echo bad >"$tmp/sum"
+check "setup: refuses a yq download that fails its SHA-256" '! HOME=$tmp/home PATH=$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>"$tmp/setup.err" && grep -q "SHA-256" "$tmp/setup.err" && [ ! -e "$tmp/home/.local/bin/yq" ]'
+( sha256sum "$tmp/release-yq" 2>/dev/null || shasum -a 256 "$tmp/release-yq" ) | cut -d' ' -f1 >"$tmp/sum"
+HOME=$tmp/home PATH=$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>/dev/null
+check "setup: installs a yq download that passes its SHA-256" '[ -x "$tmp/home/.local/bin/yq" ]'
+
 # check-skill-refs.sh
 repo refs
 mkdir -p .agents/skills/a/references .agents/skills/b
@@ -241,6 +276,7 @@ printf '## Moved\n' >.agents/skills/a/references/more.md
 printf -- '---\nname: b\n---\n\n"Moved" in the `a` skill.\n' >.agents/skills/b/SKILL.md
 check "refs: a section in a reference file counts" 'sh "$skills/housekeeping/check-skill-refs.sh"'
 printf 'Then see "Gone" here.\n' >>.agents/skills/a/references/more.md
-check "refs: a broken reference in a reference file fails" '! sh "$skills/housekeeping/check-skill-refs.sh" >/dev/null'
+check "refs: without --references, reference files are not read, as before" 'sh "$skills/housekeeping/check-skill-refs.sh" >/dev/null'
+check "refs: with --references, a broken reference in a reference file fails" '! sh "$skills/housekeeping/check-skill-refs.sh" --references >/dev/null'
 
 exit "$failed"

@@ -14,6 +14,8 @@ scripts from the repository root.
 - `sh .agents/skills/guidelines/settings.sh` prints the settings of
   `.agents/settings.yml` with each default filled in. Give it a setting,
   such as `involvement.review`, to print one value.
+- The scripts install `jq` and `yq` when missing. When that fails, run
+  `sh .agents/skills/guidelines/setup.sh` and act on its message.
 - When it reports a setting or value it doesn't know, it uses the
   default. Say so in your summary.
 - The settings file is the maintainer's. Change it only when they ask,

@@ -4,12 +4,12 @@
 # A setting is a path such as involvement.review; a list prints one item a
 # line. A setting or value the skills don't know is reported on stderr and
 # replaced by its default; an unknown category is left out of its list.
-# Exits 1 when yq or jq is missing or the setting has no value.
+# Installs jq and yq when missing (setup.sh). Exits 1 when that fails or
+# the setting has no value.
 file=.agents/settings.yml
 dir=$(dirname "$0")
-for tool in yq jq; do
-  command -v "$tool" >/dev/null || { echo "settings.sh needs $tool." >&2; exit 1; }
-done
+# shellcheck source=.agents/skills/guidelines/setup.sh
+. "$dir/setup.sh"
 defaults='
 skills:
   baseline: ArjanCodes/agent-baseline

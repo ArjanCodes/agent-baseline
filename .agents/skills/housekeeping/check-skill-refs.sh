@@ -4,18 +4,23 @@
 # skill (see "Filing issues"). A section is a heading or a bold label with
 # that name, in the skill's SKILL.md or its references/. Run from the
 # repository root:
-#   sh .agents/skills/housekeeping/check-skill-refs.sh
+#   sh .agents/skills/housekeeping/check-skill-refs.sh [--references]
+# It reads the references in each SKILL.md; with --references, also those
+# in references/*.md.
 # It prints nothing and exits 0 when every reference holds.
 
 # A shared skill may name a skill this project doesn't use ("Settings" in
 # the guidelines skill): the second line of .agents/skills/.baseline
 # lists the shared ones.
 shared=" $(sed -n 2p .agents/skills/.baseline 2>/dev/null) "
+sources='.agents/skills/*/SKILL.md'
+[ "$1" = --references ] && sources="$sources .agents/skills/*/references/*.md"
 
 # The backticks in the patterns below are literal: they match `skill` names.
 # shellcheck disable=SC2016
 problems=$(
-  for file in .agents/skills/*/SKILL.md .agents/skills/*/references/*.md; do
+  # shellcheck disable=SC2086
+  for file in $sources; do
     [ -f "$file" ] || continue
     from=${file#.agents/skills/}
     from=${from%%/*}
