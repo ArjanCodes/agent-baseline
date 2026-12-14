@@ -5,9 +5,9 @@
 # line. A setting or value the skills don't know is reported on stderr and
 # replaced by its default; an unknown category is left out of its list.
 # It exits 1 instead, so that no script goes on, when the file is not valid
-# YAML, or holds a setting or value it doesn't know under involvement or
-# for unattended.merge-without-review: their defaults may allow more than
-# the maintainer meant. Installs jq and yq when missing (setup.sh). Exits 1
+# YAML, names a setting it doesn't know (likely a typo), or holds a value
+# it doesn't know under involvement or for unattended.merge-without-review:
+# their defaults may allow more than the maintainer meant. Installs jq and yq when missing (setup.sh). Exits 1
 # when that fails or the setting has no value.
 file=.agents/settings.yml
 dir=$(dirname "$0")
@@ -58,7 +58,7 @@ if [ -f "$file" ]; then
   printf '%s' "$own" | yq -P '.' >"$tmp"
   problems=$(sh "$dir/check-settings.sh" "$tmp" 2>&1)
   rm -f "$tmp"
-  strict=$(printf '%s\n' "$problems" | grep -E '^(involvement[ .]|unattended( |\.merge-without-review |\.[^ ]+ is not a setting))')
+  strict=$(printf '%s\n' "$problems" | grep -E '^(involvement[ .]|unattended( |\.merge-without-review )|[^ ]+ is not a setting)')
   if [ -n "$strict" ]; then
     printf '%s\n' "$strict" | while IFS= read -r line; do
       echo "settings: $line: fix $file first." >&2

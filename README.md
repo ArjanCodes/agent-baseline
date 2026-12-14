@@ -83,7 +83,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 | `unattended.max-lines` | a whole number | `300` |
 | `unattended.max-lines-unreviewed` | a whole number | `100` |
 
-An unknown value falls back to its default, with a warning. Under `involvement`, and for `merge-without-review`, the scripts stop instead, as they do when the file is not valid YAML: there a default could allow more than you meant. An unknown category in a list is left out.
+An unknown value falls back to its default, with a warning. Under `involvement`, and for `merge-without-review`, the scripts stop instead, as they do for an unknown setting or a file that is not valid YAML: there a default could allow more than you meant. An unknown category in a list is left out.
 
 - **Which skills:** `skills.use` and `skills.ignore`. `guidelines` is always used. `skills.baseline`, `skills.ref` and `skills.updates` say where the shared skills come from and whether their daily update merges itself ([below](#keep-the-skills-up-to-date)).
 - **How involved you are:** `involvement.plan` (a plan before building: `never`, `larger` or `always`), `involvement.review` (where you review: on the PR, before the PR, or every PR but the low-risk ones) and `involvement.merge` (`agent` or `maintainer`). `branch` and `merge-method` say where PRs land and how; with `rebase`, each commit of a PR should pass the checks.
