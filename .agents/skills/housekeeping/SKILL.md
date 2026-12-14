@@ -53,7 +53,8 @@ The code quality rules. Where the `project` skill says more, it wins.
    make the code clearer now.
 6. **Easier to work on.** Would a better name, a short comment saying
    _why_, a test for the case just fixed, or a gotcha in a skill save the
-   next person time? Do the docs
+   next person time? Could a rule written in Markdown be a check instead
+   ("Checks over prose" in the `guidelines` skill)? Do the docs
    (READMEs, `docs/`) still match the code? When the change adds, removes
    or renames a part, a boundary, a stored format or a main flow, update
    `docs/architecture.md` in the same change (the `architecture` skill).

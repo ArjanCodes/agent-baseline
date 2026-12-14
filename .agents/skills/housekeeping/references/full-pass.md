@@ -22,7 +22,11 @@ issue, except where this list says the summary.
    - **Skills:** file the broken section references it lists. Check that
      each gotcha in `.agents/skills/` is still true and that the file,
      function or setting it names exists. File the stale and duplicate
-     ones in one issue; one in a shared skill goes in the summary.
+     ones in one issue; one in a shared skill goes in the summary. List the
+     rules in `AGENTS.md`, `docs/` and the skills that aren't shared that
+     a check could enforce ("Checks over prose" in the `guidelines`
+     skill), in one issue; such a rule in a shared skill goes in the
+     summary.
    - **Architecture:** when commits landed since the commit the document
      names, open an issue to update it (the `architecture` skill).
    - **The repo:** name the issues a merged PR closes and the merged

@@ -73,6 +73,19 @@ scripts from the repository root.
   it fits, or a new skill whose `description` says when to use it.
 - Keep entries short and concrete. Fix or remove one that proves wrong.
 
+## Checks over prose
+
+This holds for every Markdown file an agent reads: `AGENTS.md`, the skills,
+their references and `docs/`.
+
+- When a machine can check a rule, write the check, not prose: a lint
+  rule, a test, a type, or a script in the skill's folder. Then delete
+  the prose, or cut it to one line that names the check.
+- Delete a line that only repeats the code, a script or another file.
+- Keep in Markdown only what needs judgment, in as few words as it takes.
+- When an agent makes the same mistake twice, add a check, not more
+  prose.
+
 ## Shared skills
 
 - The skills named on line 2 of `.agents/skills/.baseline` come from the
