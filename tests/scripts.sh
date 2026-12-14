@@ -96,7 +96,7 @@ check "settings: fails without yq" '! PATH=$tmp/noyq /bin/sh "$skills/guidelines
 repo worktree
 path=$(sh "$skills/guidelines/worktree.sh" new topic)
 check "worktree: new makes a worktree on a new branch" '[ "$(git -C "$path" branch --show-current)" = topic ]'
-sh "$skills/guidelines/worktree.sh" done topic
+sh "$skills/guidelines/worktree.sh" done topic >/dev/null
 check "worktree: done removes the worktree and the branch" '[ ! -d "$path" ] && ! git rev-parse -q --verify topic >/dev/null'
 check "worktree: refuses an unknown command" '! sh "$skills/guidelines/worktree.sh" make x 2>/dev/null'
 path=$(sh "$skills/guidelines/worktree.sh" new inside)
@@ -221,14 +221,14 @@ stub 'case "$*" in
 esac'
 RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null
 check "release: tags, waits for CI and the release, and checks the notes" 'git ls-remote --tags origin | grep -q "refs/tags/v1.2.0" && grep -q "run watch 41 --exit-status" "$tmp/gh.log"'
-sh "$skills/release/release.sh" undo 1.2.0
+sh "$skills/release/release.sh" undo 1.2.0 >/dev/null
 check "release: undo removes the tag" '! git ls-remote --tags origin | grep -q "v1.2.0" && ! git rev-parse -q --verify v1.2.0 >/dev/null'
 printf '{"body":"Other notes"}\n' >"$tmp/notes.json"
 check "release: refuses a release without the notes" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml >/dev/null 2>&1'
-sh "$skills/release/release.sh" undo 1.2.0
+sh "$skills/release/release.sh" undo 1.2.0 >/dev/null
 runs 40 2026-01-01T00:00:00Z
 check "release: a run of the commit from before the tag push does not count" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" tag 1.2.0 r.yml 2>"$tmp/release.err" >/dev/null && grep -q "did not start" "$tmp/release.err"'
-sh "$skills/release/release.sh" undo 1.2.0
+sh "$skills/release/release.sh" undo 1.2.0 >/dev/null
 stub 'case "$*" in "run list"*) cat "$tmp/runs.json";; "run watch"*) exit 1;; esac'
 check "release: refuses when CI on main failed" '! RELEASE_WAIT=0 sh "$skills/release/release.sh" prs >/dev/null 2>&1'
 git tag v1.0.0 && git commit -q --allow-empty -m later && publish
@@ -255,6 +255,9 @@ printf '.a { font-size: 14px; color: #fff; }\n.b { font-size: 14px; }\n.c { font
 out=$(sh "$skills/ui-consistency/ui-values.sh")
 check "ui-values: counts each value, most used first" 'printf "%s\n" "$out" | grep -A1 "font sizes" | grep -qE "2 14px"'
 check "ui-values: lists colours written out" 'printf "%s\n" "$out" | grep -q "#fff"'
+printf '#fade { color: #abc; }\n' >b.css && printf '<a href="#cafe">x</a>\n' >c.html && git add . && git commit -qm ids
+out=$(sh "$skills/ui-consistency/ui-values.sh")
+check "ui-values: an id selector or a link to an id is not a colour" 'printf "%s\n" "$out" | grep -q "1 #abc" && ! printf "%s\n" "$out" | grep -qE "#fade|#cafe"'
 
 # upkeep.sh
 repo upkeep
