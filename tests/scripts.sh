@@ -5,6 +5,7 @@
 skills=$(pwd)/.agents/skills
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+cd "$tmp" || exit 1
 failed=0
 
 ok() { echo "ok: $1"; }
@@ -255,10 +256,17 @@ check "setup: installs yq with Homebrew when the yq there is another one" 'grep 
 printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/release-yq"
 cat >"$tmp/min/curl" <<CURL
 #!/bin/sh
-case "\$*" in
-  *checksums_hashes_order*) printf 'SHA1\nSHA-256\n' >"\$3";;
-  *checksums*) printf 'yq_%s_%s 00 %s\n' "\$(uname -s | tr '[:upper:]' '[:lower:]')" "\$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')" "\$(cat "$tmp/sum")" >"\$3";;
-  *) cp "$tmp/release-yq" "\$3";;
+out=
+url=
+while [ \$# -gt 0 ]; do
+  case \$1 in -o) out=\$2; shift;; -*) ;; *) url=\$1;; esac
+  shift
+done
+case \$out in /*) ;; *) echo "curl stub: -o needs an absolute path, not: \$out" >&2; exit 1;; esac
+case \$url in
+  *checksums_hashes_order) printf 'SHA1\nSHA-256\n' >"\$out";;
+  *checksums) printf 'yq_%s_%s 00 %s\n' "\$(uname -s | tr '[:upper:]' '[:lower:]')" "\$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')" "\$(cat "$tmp/sum")" >"\$out";;
+  *) cp "$tmp/release-yq" "\$out";;
 esac
 CURL
 chmod +x "$tmp/min/curl"
