@@ -1,10 +1,10 @@
 #!/bin/sh
 # Merges a PR once every check passed, the way the settings say.
 #   sh .agents/skills/guidelines/merge.sh <PR number>
-# Waits up to MERGE_WAIT seconds (60) for checks to start. A PR on which no
-# check starts merges without any. Exits 1 when a check fails or the
-# settings can't be read, and 2 when involvement.merge is maintainer: then
-# the maintainer merges.
+# Waits up to MERGE_WAIT seconds (60) for checks to start. Without checks,
+# it merges only when no workflow in .github/workflows/ runs on PRs. Exits
+# 1 when a check fails or is missing or the settings can't be read, and 2
+# when involvement.merge is maintainer: then the maintainer merges.
 dir=$(dirname "$0")
 pr=$1
 [ -n "$pr" ] || { echo "usage: merge.sh <PR number>" >&2; exit 2; }
@@ -18,7 +18,15 @@ fi
 waited=0
 until [ -n "$(gh pr checks "$pr" 2>/dev/null)" ]; do
   if [ "$waited" -ge "${MERGE_WAIT:-60}" ]; then
-    echo "No check started on PR #$pr in ${MERGE_WAIT:-60}s: merging without checks."
+    for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+      [ -f "$file" ] || continue
+      if yq -o=json '.on' "$file" | jq -e 'if type == "string" then [.] elif type == "array" then .
+        elif type == "object" then keys else [] end | any(startswith("pull_request"))' >/dev/null; then
+        echo "No check started on PR #$pr in ${MERGE_WAIT:-60}s, though $file runs on PRs: run this again later." >&2
+        exit 1
+      fi
+    done
+    echo "No workflow runs on PRs: merging PR #$pr without checks."
     break
   fi
   sleep 5
