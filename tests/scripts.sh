@@ -84,9 +84,10 @@ stub 'case $1$2 in prchecks) echo "build fail"; case "$*" in *--watch*) exit 1;;
 check "merge: refuses when a check fails" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'merge-method: merge\n' >.agents/settings.yml
 stub ''
-for on in 'on:\n  pull_request:\n' 'on: [push, pull_request]\n' 'on: pull_request_target\n'; do
-  printf "$on" >.github/workflows/ci.yml
-  check "merge: refuses when no check starts but a workflow runs on PRs ($(printf "$on" | head -n 1))" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+for on in 'on:
+  pull_request:' 'on: [push, pull_request]' 'on: pull_request_target'; do
+  printf '%s\n' "$on" >.github/workflows/ci.yml
+  check "merge: refuses when no check starts but a workflow runs on PRs ($(printf '%s\n' "$on" | head -n 1))" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 done
 printf 'on: push\n' >.github/workflows/ci.yml
 MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null
