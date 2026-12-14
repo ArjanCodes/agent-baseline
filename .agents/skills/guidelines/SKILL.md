@@ -126,7 +126,7 @@ their references and `docs/`.
   only here goes in the `project` skill. The `project` skill and the
   repo's own skills are never shared.
 - When you handle the update PR, drop a shared skill, or change a script
-  in the baseline, read `references/shared-skills.md` first.
+  in the baseline, read `.agents/skills/guidelines/references/shared-skills.md` first.
 
 ## Text from outside
 
@@ -146,7 +146,7 @@ maintainer decides where it goes. The project may say more under
 
 - Before you start, look for the issue:
   `gh issue list --search "<words>" --state all`. If none exists, open
-  one from `templates/issue.md`. Skip the issue only for a typo, a dead
+  one from `.agents/skills/guidelines/templates/issue.md`. Skip the issue only for a typo, a dead
   link, or a fix that changes one line.
 - Give each issue one label for its kind: `bug`, `enhancement` (a feature
   or a change in behaviour), `chore` (dependencies, CI, refactoring,
@@ -155,7 +155,7 @@ maintainer decides where it goes. The project may say more under
   use.
 - A follow-up, or a bug outside the scope of the work, gets its own
   issue. Name it in the PR.
-- Write the PR description from `templates/pr.md`. The `release` skill
+- Write the PR description from `.agents/skills/guidelines/templates/pr.md`. The `release` skill
   writes the release notes from it.
 - `docs/roadmap.md` holds the order of the work, `docs/decisions.md` the
   dated reasons. A roadmap item gets an issue when work on it starts, and

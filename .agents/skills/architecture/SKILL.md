@@ -16,7 +16,7 @@ where it says more, it wins.
 
 ## Job 1: describe
 
-- **New document:** start from `templates/architecture.md`, and follow
+- **New document:** start from `.agents/skills/architecture/templates/architecture.md`, and follow
   the notes in it.
 - **Existing document:** do not rewrite it. List what changed since the
   commit it names (`git log --stat <commit>..HEAD`), check each section
@@ -45,5 +45,5 @@ where it says more, it wins.
 
 ## Job 2: review
 
-Follow `references/review.md`. Change no code and open no issues until
+Follow `.agents/skills/architecture/references/review.md`. Change no code and open no issues until
 the maintainer says which suggestions to take.

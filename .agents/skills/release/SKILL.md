@@ -22,7 +22,7 @@ skill. Where that section says more, it wins.
      not release: tell the maintainer, and release only if they still
      ask.
 3. **The notes:** add a section at the top of `CHANGELOG.md`, under the
-   comment, from `templates/changelog-entry.md`.
+   comment, from `.agents/skills/release/templates/changelog-entry.md`.
    - Write for the people who use the project: what they can do now.
      Leave out chores, docs, refactoring and CI.
    - Most notable first, a **bold** lead for each feature, small fixes

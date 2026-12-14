@@ -17,10 +17,11 @@ The code quality rules. Where the `project` skill says more, it wins.
   touches and keeps the change's purpose. Anything else becomes an issue
   ("Tracking work in GitHub issues" in the `guidelines` skill).
 - **Full pass:** when asked for housekeeping or a cleanup, and when
-  scheduled (weekly). Ask the same questions of a folder, a module or the whole repo,
-  then follow `references/full-pass.md`. For a website (the `project` skill has a "Website"
-  section), a full pass of the whole repo runs the `site-audit` skill
-  too.
+  scheduled (weekly). Ask the same questions of a folder, a module or the
+  whole repo, then follow
+  `.agents/skills/housekeeping/references/full-pass.md`. For a website
+  (the `project` skill has a "Website" section), a full pass of the whole
+  repo runs the `site-audit` skill too.
 - **The full pass changes nothing**: no commits, branches, PRs, merges or
   deleted branches. Each finding becomes an issue, except a security
   problem, which goes only in the summary. To

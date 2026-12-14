@@ -373,5 +373,17 @@ check "refs: a section in a reference file counts" 'sh "$skills/housekeeping/che
 printf 'Then see "Gone" here.\n' >>.agents/skills/a/references/more.md
 check "refs: without --references, reference files are not read, as before" 'sh "$skills/housekeeping/check-skill-refs.sh" >/dev/null'
 check "refs: with --references, a broken reference in a reference file fails" '! sh "$skills/housekeeping/check-skill-refs.sh" --references >/dev/null'
+printf '## Moved\n' >.agents/skills/a/references/more.md
+printf -- '---\nname: b\n---\n\nRun `sh .agents/skills/b/run.sh`, then read `.agents/skills/a/references/more.md`.\n' >.agents/skills/b/SKILL.md
+touch .agents/skills/b/run.sh
+check "refs: paths from the repository root that exist pass" 'sh "$skills/housekeeping/check-skill-refs.sh" --references'
+printf 'See `.agents/skills/b/gone.sh`.\n' >>.agents/skills/b/SKILL.md
+check "refs: with --references, a path under .agents/skills/ that does not exist fails" 'sh "$skills/housekeeping/check-skill-refs.sh" --references | grep -q "no .agents/skills/b/gone.sh" && sh "$skills/housekeeping/check-skill-refs.sh" >/dev/null'
+rm .agents/skills/b/SKILL.md
+printf -- '---\nname: b\n---\n\nStart from `templates/x.md`.\n' >.agents/skills/b/SKILL.md
+check "refs: with --references, a templates/ or references/ path not from the root fails" 'sh "$skills/housekeeping/check-skill-refs.sh" --references | grep -q "b/SKILL.md:5: a path that does not start"'
+printf -- '---\nname: b\n---\n\nRun `sh .agents/skills/c/x.sh`.\n' >.agents/skills/b/SKILL.md
+printf 'v1\nb\n' >.agents/skills/.baseline
+check "refs: a path into a skill the project doesn't use passes in a shared skill" 'sh "$skills/housekeeping/check-skill-refs.sh" --references'
 
 exit "$failed"

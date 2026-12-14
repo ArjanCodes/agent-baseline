@@ -5,8 +5,10 @@
 # that name, in the skill's SKILL.md or its references/. Run from the
 # repository root:
 #   sh .agents/skills/housekeeping/check-skill-refs.sh [--references]
-# It reads the references in each SKILL.md; with --references, also those
-# in references/*.md.
+# It reads the references in each SKILL.md. With --references, it also
+# reads those in references/*.md, and lists in both a path in backticks
+# under .agents/skills/ that does not exist, and a references/ or
+# templates/ path that does not start at the repository root.
 # It prints nothing and exits 0 when every reference holds.
 
 # A shared skill may name a skill this project doesn't use ("Settings" in
@@ -40,6 +42,25 @@ problems=$(
           echo "$file: no \"$section\" in ${skill:-this file}"
         fi
       done
+  done
+  [ "$1" = --references ] || exit 0
+  for file in .agents/skills/*/SKILL.md .agents/skills/*/references/*.md; do
+    [ -f "$file" ] || continue
+    from=${file#.agents/skills/}
+    from=${from%%/*}
+    grep -nE '(^|[^/A-Za-z0-9_.-])(references|templates)/[A-Za-z0-9_.-]' "$file" |
+      sed -E "s|^([0-9]+):.*|$file:\1: a path that does not start at the repository root|"
+    for path in $(tr '\n' ' ' <"$file" | grep -oE '`[^`]*`' |
+      grep -oE '\.agents/skills/[A-Za-z0-9_./-]*' | sed 's/[.]*$//' | sort -u); do
+      [ -e "$path" ] || [ "$path" = .agents/skills/.baseline ] && continue
+      skill=${path#.agents/skills/}
+      if [ ! -d ".agents/skills/${skill%%/*}" ]; then
+        case $shared in
+          (*" $from "*) continue ;;
+        esac
+      fi
+      echo "$file: no $path"
+    done
   done
 )
 [ -z "$problems" ] && exit 0
