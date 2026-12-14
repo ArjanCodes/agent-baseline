@@ -16,8 +16,9 @@ where it says more, it wins.
 
 ## Job 1: describe
 
-- **New document:** start from `.agents/skills/architecture/templates/architecture.md`, and follow
-  the notes in it.
+- **New document:** start from
+  `.agents/skills/architecture/templates/architecture.md`, and follow the
+  notes in it.
 - **Existing document:** do not rewrite it. List what changed since the
   commit it names (`git log --stat <commit>..HEAD`), check each section
   against the code it describes, and change only what is no longer true
@@ -45,5 +46,5 @@ where it says more, it wins.
 
 ## Job 2: review
 
-Follow `.agents/skills/architecture/references/review.md`. Change no code and open no issues until
-the maintainer says which suggestions to take.
+Follow `.agents/skills/architecture/references/review.md`. Change no code
+and open no issues until the maintainer says which suggestions to take.

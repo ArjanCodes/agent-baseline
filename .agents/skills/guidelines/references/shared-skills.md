@@ -19,6 +19,3 @@ setup names the skills on the workflow's `skills` line instead.
   its checks pass, unless `involvement.merge` is `maintainer`. Nobody reads
   the update first. When you find that an update clashes with the
   `project` skill, fix the `project` skill, in a PR for review.
-- **No workflow yet?** Suggest it to the maintainer once, and do not add
-  it unasked. The setup is in the baseline's README ("Keep the skills up
-  to date").
