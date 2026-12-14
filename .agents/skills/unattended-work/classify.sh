@@ -12,11 +12,11 @@ base=${1:-origin/$branch}
 git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "No commit $base." >&2; exit 2; }
 [ -z "$(git status --porcelain)" ] || { echo "Commit the changes first." >&2; exit 2; }
 
-counted='^(.*/)?(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|flake\.lock)$|(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]*\.py$|[._-](test|spec)\.[^/]+$'
+uncounted='^(.*/)?(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|flake\.lock)$|(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]*\.py$|[._-](test|spec)\.[^/]+$'
 review='^(\.github/|\.agents/settings\.yml$|\.agents/skills/(unattended-work|guidelines|release)/|AGENTS\.md$|CLAUDE\.md$)'
 
 lines=$(git diff --no-renames --numstat "$base...HEAD" |
-  awk -F '\t' -v skip="$counted" '$3 !~ skip { n += ($1 == "-" ? 0 : $1) + ($2 == "-" ? 0 : $2) } END { print n + 0 }')
+  UNCOUNTED=$uncounted awk -F '\t' '$3 !~ ENVIRON["UNCOUNTED"] { n += ($1 == "-" ? 0 : $1) + ($2 == "-" ? 0 : $2) } END { print n + 0 }')
 paths=$(git diff --no-renames --name-only "$base...HEAD" | grep -E "$review")
 deleted=$(git diff --no-renames --name-only --diff-filter=D "$base...HEAD")
 

@@ -178,6 +178,9 @@ check "classify: lockfiles and tests don't count" 'sh "$skills/unattended-work/c
 seq 101 >big.txt && git add . && git commit -qm big
 check "classify: more than the limit goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
 git reset -q --hard HEAD~1
+mkdir -p src && seq 101 >src/my-testing.js && git add . && git commit -qm testing
+check "classify: a file whose name only starts with test counts" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+git reset -q --hard HEAD~1
 mkdir -p .github && echo x >.github/x.yml && git add . && git commit -qm gh
 check "classify: .github/ goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
 git reset -q --hard HEAD~1
