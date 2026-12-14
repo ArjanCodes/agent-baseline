@@ -101,6 +101,12 @@ check "worktree: done removes the worktree and the branch" '[ ! -d "$path" ] && 
 check "worktree: refuses an unknown command" '! sh "$skills/guidelines/worktree.sh" make x 2>/dev/null'
 path=$(sh "$skills/guidelines/worktree.sh" new inside)
 check "worktree: done refuses to run inside the worktree" '! (cd "$path" && sh "$skills/guidelines/worktree.sh" done inside 2>/dev/null) && [ -d "$path" ]'
+path=$(sh "$skills/guidelines/worktree.sh" new merged)
+git -C "$path" commit -q --allow-empty -m work && publish_branch merged
+git worktree remove "$path" && git branch -q -D merged && git -C "$dir.git" branch -q -D merged
+git clone -q -b main "$dir.git" "$tmp/other" 2>/dev/null && git -C "$tmp/other" commit -q --allow-empty -m merge
+git -C "$dir.git" fetch -q "$tmp/other" main:main
+check "worktree: done after the merge deleted the branches still pulls" 'sh "$skills/guidelines/worktree.sh" done merged 2>/dev/null && [ "$(git rev-parse HEAD)" = "$(git -C "$tmp/other" rev-parse HEAD)" ]'
 git switch -q -c dev && publish_branch dev && git switch -q main
 mkdir -p .agents && printf 'branch: dev\n' >.agents/settings.yml
 path=$(sh "$skills/guidelines/worktree.sh" new fromdev)

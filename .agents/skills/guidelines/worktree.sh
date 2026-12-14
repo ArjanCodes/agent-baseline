@@ -5,8 +5,8 @@
 #     origin/<branch setting>; prints its path
 #   sh .agents/skills/guidelines/worktree.sh done <branch>
 #     after the merge, from outside that worktree: removes the worktree
-#     and the branch, pulls the main checkout, and says when the
-#     dependencies changed
+#     and the branch where the merge left them, pulls the main checkout,
+#     and says when the dependencies changed
 set -e
 command=$1
 name=$2
@@ -39,7 +39,9 @@ if [ -n "$path" ]; then
   esac
   git -C "$root" worktree remove "$path"
 fi
-git -C "$root" branch -D "$name"
+if git -C "$root" rev-parse -q --verify "refs/heads/$name" >/dev/null; then
+  git -C "$root" branch -D "$name"
+fi
 git -C "$root" worktree prune
 if [ "$(git -C "$root" branch --show-current)" != "$base" ]; then
   echo "The main checkout is not on $base: switch it and pull." >&2
