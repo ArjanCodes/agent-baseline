@@ -23,11 +23,11 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
-| `.github/workflows/check.yml` | Checks the skills on every PR to the baseline itself. Not for copying: your repo has its own CI. |
+| `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
-The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`.
+The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git`, `gh`, `jq` and `yq`.
 
 Two files exist only for tools that look in their own place: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` imports `AGENTS.md`. Delete them if you don't need them, or add the same for your tool.
 
@@ -55,7 +55,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 3. How a release is made, or drop the `release` skill. To drop a skill, delete its folder and name it under `skills.ignore` in `.agents/settings.yml`, so an update doesn't bring it back.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and drop the `site-audit` skill. If it has no UI, drop the `ui-consistency` skill.
-6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge`, `gh label create too-big` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also drop the `unattended-work` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels the skills use with `sh .agents/skills/guidelines/labels.sh`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also drop the `unattended-work` skill.
 7. Go through `.agents/settings.yml` and change what you'd like to be different ([Settings](#settings)): whether you see a plan first, where you review the work, who merges, and what may merge without review.
 8. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
 9. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
@@ -63,33 +63,11 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 
 ## Settings
 
-`.agents/settings.yml` holds your choices about the skills. No line has to be there: the file starts out as comments that show the defaults, and you take the `# ` off a line to change it. The agent reads it before any work.
+`.agents/settings.yml` holds your choices about the skills. It starts as comments that show each setting and its default; take the `# ` off a line to change it. `sh .agents/skills/guidelines/settings.sh` prints the settings in effect.
 
-### Which skills
-
-`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from, and `skills.updates` whether their daily update waits for you (`review`, the default) or merges itself (`merge`) ([below](#keep-the-skills-up-to-date)).
-
-### How involved you are
-
-| Setting | Values |
-| --- | --- |
-| `involvement.plan` | `never` (the default): the agent builds. `larger`: it shows you a plan and waits for your go when a change spans several parts, adds a dependency, changes stored data or leaves a design choice open. `always`: a plan before every change. |
-| `involvement.review` | `on-pr` (the default): the agent opens a PR when the work is done, and merges it when you tell it to. `before-pr`: it stops when the work is done, you try it in the worktree, and it opens and merges a PR when you ask for one. `all-but-low-risk`: you review every PR but the low-risk ones. A PR that fits a category below merges once CI passes, and the rest wait for you. |
-| `involvement.merge` | `agent` (the default): the agent merges an approved PR once CI passes. `maintainer`: you merge every PR yourself, in unattended runs too. |
-
-`branch` is the branch work starts from and merges into, `main` unless you say otherwise. `merge-method` is how a PR lands on it: `merge` (a merge commit, the default), `squash` or `rebase`. Pick one your repo allows on GitHub. With `rebase`, every commit of a PR lands on the branch by itself, so each should pass the checks, and undoing a PR means reverting all of them.
-
-### What merges without review
-
-`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: all-but-low-risk`. The `unattended-work` skill says exactly what each one covers.
-
-- **On by default:** `dependencies` (patch and minor updates), `typos`, `links` (broken ones), `accessibility` (fixes that don't change the look), `bug-fixes` (small, with a test), `tests` (also lint and type errors), `lessons` (gotchas added to your own skills) and `reverts`.
-- **Off unless you name them, nothing visible changes:** `docs`, `seo`, `new-tests`, `unused-code`, `refactors` and `performance`.
-- **Off unless you name them, something visible or wider changes:** `ui-fixes`, `wording`, `features`, `major-updates` and `new-dependencies`.
-- **`none`:** every PR waits for you.
-- **`all`:** everything merges once CI passes, except what always waits (below). CI is then the only gate, so this is only as safe as your tests.
-
-Four numbers set how much one unattended run takes on: `prs-per-run` (5), `review-queue` (5: with that many PRs waiting for you, a run opens no more for review), `max-lines` (300: an issue likely to change more is too big for a run) and `max-lines-unreviewed` (100: a PR that changes more waits for review).
+- **Which skills:** `skills.use` and `skills.ignore`. `guidelines` is always used. `skills.baseline`, `skills.ref` and `skills.updates` say where the shared skills come from and whether their daily update merges itself ([below](#keep-the-skills-up-to-date)).
+- **How involved you are:** `involvement.plan` (a plan before building: `never`, `larger` or `always`), `involvement.review` (where you review: on the PR, before the PR, or every PR but the low-risk ones) and `involvement.merge` (`agent` or `maintainer`). `branch` and `merge-method` say where PRs land and how; with `rebase`, each commit of a PR should pass the checks.
+- **What merges without review:** `unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking, in unattended runs and with `review: all-but-low-risk`. `.agents/skills/unattended-work/references/categories.md` says what each kind covers. `all` makes CI the only gate, so it is only as safe as your tests. Four numbers limit one unattended run: `prs-per-run`, `review-queue`, `max-lines` and `max-lines-unreviewed`.
 
 ### What no setting changes
 
