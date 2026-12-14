@@ -28,8 +28,10 @@ sh .agents/skills/site-audit/audit.sh links <local url>
 sh .agents/skills/site-audit/audit.sh headers <live url>
 ```
 
-- `pages` runs Lighthouse (mobile and desktop) and pa11y on every page,
-  and lists what fails. A skip is a build folder with no real pages.
+- `pages` runs Lighthouse (mobile and desktop) and pa11y on every page
+  but redirect stubs, and lists what fails. A 404 or `noindex` page does
+  not fail on its SEO score. A skip is the start of a path in the build
+  with no real pages, as for `seo-check.mjs`.
 - Headers come from the host: check them on the live site or a preview
   deploy. Local Lighthouse scores also lack the host's compression and
   CDN: for real numbers, run `pages` on a preview deploy.

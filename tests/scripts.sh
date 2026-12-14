@@ -279,19 +279,23 @@ CURL
 chmod +x "$tmp/bin/curl"
 out=$(sh "$skills/site-audit/audit.sh" headers https://example.test)
 check "audit: names a missing header" 'printf "%s\n" "$out" | grep -q "content-security-policy" && ! printf "%s\n" "$out" | grep -q "referrer"'
+check "audit: headers refuses a url that is not https://" 'sh "$skills/site-audit/audit.sh" headers http://example.test 2>"$tmp/audit.err"; [ $? = 2 ] && grep -q "https://" "$tmp/audit.err"'
 rm "$tmp/bin/curl"
 
 # audit.sh pages
 mkdir -p "$tmp/site/blog"
 touch "$tmp/site/index.html" "$tmp/site/blog/index.html"
-cat >"$tmp/bin/npx" <<'NPX'
+cat >"$tmp/bin/npx" <<NPX
 #!/bin/sh
-case "$*" in
+echo "\$*" >>"$tmp/npx.log"
+case "\$*" in
   *lighthouse*)
-    out=$(printf '%s\n' "$@" | sed -n 's/^--output-path=//p')
-    score=1; case "$*" in *blog*) score=0.8;; esac
-    printf '{"categories":{"performance":{"score":%s,"auditRefs":[{"id":"x"}]},"accessibility":{"score":1,"auditRefs":[]},"best-practices":{"score":1,"auditRefs":[]},"seo":{"score":1,"auditRefs":[]}},"audits":{"x":{"id":"x","title":"Slow","score":0.5,"scoreDisplayMode":"numeric"}}}' "$score" >"$out";;
-  *pa11y*) case "$*" in *blog*) echo "boom" >&2; exit 2;; *) echo "[]";; esac;;
+    out=\$(printf '%s\n' "\$@" | sed -n 's/^--output-path=//p')
+    score=1; seo=1
+    case "\$*" in *blog*) score=0.8;; esac
+    case "\$*" in *404*|*private*|*low*) seo=0.5;; esac
+    printf '{"categories":{"performance":{"score":%s,"auditRefs":[{"id":"x"}]},"accessibility":{"score":1,"auditRefs":[]},"best-practices":{"score":1,"auditRefs":[]},"seo":{"score":%s,"auditRefs":[{"id":"is-crawlable"}]}},"audits":{"x":{"id":"x","title":"Slow","score":0.5,"scoreDisplayMode":"numeric"},"is-crawlable":{"id":"is-crawlable","title":"Blocked from indexing","score":0,"scoreDisplayMode":"binary"}}}' "\$score" "\$seo" >"\$out";;
+  *pa11y*) case "\$*" in *blog*) echo "boom" >&2; exit 2;; *) echo "[]";; esac;;
 esac
 NPX
 chmod +x "$tmp/bin/npx"
@@ -299,6 +303,22 @@ out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site")
 check "audit: a low score fails and names the audit" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" >/dev/null && printf "%s\n" "$out" | grep -q "x: Slow"'
 check "audit: pa11y that can't run fails" 'printf "%s\n" "$out" | grep -q "/blog/: pa11y could not run"'
 check "audit: a skipped folder is left out" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog | grep -q blog'
+check "audit: pages needs a build folder" 'sh "$skills/site-audit/audit.sh" pages http://localhost:1 2>&1 >/dev/null | grep -q "usage: audit.sh pages"'
+mkdir -p "$tmp/site2/private" "$tmp/site2/a.b" "$tmp/site2/axb"
+touch "$tmp/site2/index.html" "$tmp/site2/404.html" "$tmp/site2/a.b/index.html" "$tmp/site2/axb/index.html"
+printf '<html><head><meta content="noindex, nofollow" name="robots"></head></html>\n' >"$tmp/site2/private/index.html"
+printf '<html><head><meta http-equiv="refresh" content="0; url=/"></head></html>\n' >"$tmp/site2/old.html"
+: >"$tmp/npx.log"
+out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site2" a.b/)
+status=$?
+check "audit: 404.html and a noindex page pass with a low SEO score, which it prints" '[ "$status" = 0 ] && printf "%s\n" "$out" | grep -qE "^/404.html +mobile +100 +100 +100 +50" && printf "%s\n" "$out" | grep -qE "^/private/ +desktop .* 50$" && printf "%s\n" "$out" | grep -q "SEO not counted"'
+check "audit: a redirect stub is left out" '! grep -q "localhost:1/old" "$tmp/npx.log"'
+check "audit: a skip is a literal path prefix" '! grep -qF "localhost:1/a.b/" "$tmp/npx.log" && grep -qF "localhost:1/axb/" "$tmp/npx.log"'
+check "audit: keeps a Lighthouse report for each page and device" 'dir=$(printf "%s\n" "$out" | sed -n "s/^Lighthouse reports: //p") && [ -f "$dir/private_index-mobile.json" ] && [ -f "$dir/404-desktop.json" ]'
+mkdir -p "$tmp/site3/low" && touch "$tmp/site3/low/index.html"
+out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site3")
+status=$?
+check "audit: a low SEO score fails any other page" '[ "$status" = 1 ] && printf "%s\n" "$out" | grep -q "is-crawlable"'
 rm "$tmp/bin/npx"
 
 # setup.sh

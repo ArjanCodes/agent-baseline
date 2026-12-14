@@ -3,11 +3,13 @@
 # repository root, with the build served at <url>.
 #   sh .agents/skills/site-audit/audit.sh pages <url> <build folder> [skip...]
 #     Lighthouse, mobile and desktop, and pa11y (axe and HTML_CodeSniffer)
-#     on every page of the build. Each skip is the start of a path in the
-#     build that holds no real pages.
+#     on every page of the build, with one Lighthouse report per page and
+#     device. Each skip is the start of a path in the build that holds no
+#     real pages, as in seo-check.mjs. It leaves out redirect stubs, and
+#     does not fail 404.html or a noindex page on its SEO score.
 #   sh .agents/skills/site-audit/audit.sh links <url>
 #     broken links: the site's own, then outbound ones
-#   sh .agents/skills/site-audit/audit.sh headers <live url>
+#   sh .agents/skills/site-audit/audit.sh headers <https:// live url>
 #     security headers, and that http:// redirects to https://
 # Exits 1 when something fails.
 # shellcheck source=.agents/skills/guidelines/setup.sh
@@ -19,6 +21,7 @@ status=0
 
 case $command in
 pages)
+  [ $# -ge 3 ] || { echo "usage: audit.sh pages <url> <build folder> [skip...]" >&2; exit 2; }
   build=$3
   shift 3
   [ -d "$build" ] || { echo "No build in $build: build the site first." >&2; exit 2; }
@@ -31,19 +34,25 @@ pages)
   list=$out/pages
   (cd "$build" && find . -name '*.html' | sed 's|^\./||' | sort) >"$list"
   for skip in "$@"; do
-    grep -v "^${skip%/}/" "$list" >"$list.new"
+    SKIP=$skip awk 'index($0, ENVIRON["SKIP"]) != 1' "$list" >"$list.new"
     mv "$list.new" "$list"
   done
   printf '%-40s %-8s %5s %5s %5s %5s\n' page device perf a11y bp seo
   while IFS= read -r page; do
+    grep -qiE 'http-equiv=["'"'"']?refresh' "$build/$page" && continue
+    seo=true
+    if [ "$page" = 404.html ] ||
+      grep -oiE '<meta[^>]*>' "$build/$page" | grep -i robots | grep -qi noindex; then
+      seo=false
+    fi
     path=/$(printf '%s' "$page" | sed -E 's|(^\|/)index\.html$|\1|')
     for device in mobile desktop; do
       preset=
       [ "$device" = desktop ] && preset=--preset=desktop
-      rm -f "$out/lh.json"
+      report=$out/$(printf '%s' "$page" | sed 's|/|_|g; s|\.html$||')-$device.json
       npx -y lighthouse@12 "$url$path" --quiet --chrome-flags="--headless=new" $preset \
-        --output=json --output-path="$out/lh.json" >/dev/null 2>&1 </dev/null
-      line=$(jq -r '[.categories[] | ((.score // 0) * 100 | round)] | @tsv' "$out/lh.json" 2>/dev/null)
+        --output=json --output-path="$report" >/dev/null 2>&1 </dev/null
+      line=$(jq -r '[.categories[] | ((.score // 0) * 100 | round)] | @tsv' "$report" 2>/dev/null)
       if [ "$(printf '%s' "$line" | wc -w)" -ne 4 ]; then
         echo "$path: Lighthouse could not run ($device)"
         status=1
@@ -52,11 +61,13 @@ pages)
       # shellcheck disable=SC2086
       set -- $line
       printf '%-40s %-8s %5s %5s %5s %5s\n' "$path" "$device" "$1" "$2" "$3" "$4"
-      if [ "$1" -lt 90 ] || [ "$2" -lt 100 ] || [ "$3" -lt 90 ] || [ "$4" -lt 100 ]; then
+      [ "$seo" = true ] || [ "$4" -ge 100 ] || echo "    SEO not counted: a 404 or noindex page"
+      if [ "$1" -lt 90 ] || [ "$2" -lt 100 ] || [ "$3" -lt 90 ] || { [ "$seo" = true ] && [ "$4" -lt 100 ]; }; then
         status=1
-        jq -r '.categories[].auditRefs[].id as $id | .audits[$id] // empty
+        jq -r --argjson seo "$seo" '. as $report | .categories | to_entries[]
+          | select($seo or .key != "seo") | .value.auditRefs[].id as $id | $report.audits[$id] // empty
           | select(.score != null and .score < 0.9 and .scoreDisplayMode != "informative")
-          | "    \(.id): \(.title)"' "$out/lh.json" | sort -u
+          | "    \(.id): \(.title)"' "$report" | sort -u
       fi
     done
     if ! npx -y pa11y@9 --runner axe --runner htmlcs --wait 1000 --reporter json \
@@ -81,6 +92,7 @@ links)
   npx -y linkinator@6 "$url/" --recurse || status=1
   ;;
 headers)
+  case $url in https://*) ;; *) echo "headers needs the live https:// url, not: $url" >&2; exit 2 ;; esac
   headers=$(curl -sIL "$url/" | tr -d '\r' | awk '/^HTTP\//{block=""} {block=block $0 "\n"} END{printf "%s", block}')
   for header in strict-transport-security 'x-content-type-options: *nosniff' referrer-policy \
     permissions-policy x-frame-options 'content-security-policy:.*frame-ancestors'; do
