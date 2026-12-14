@@ -1,0 +1,36 @@
+#!/bin/sh
+# Lists what the upkeep part of a full housekeeping pass checks by hand
+# next. Changes nothing. Run from the repository root.
+#   sh .agents/skills/housekeeping/upkeep.sh
+dir=$(dirname "$0")
+base=$(sh "$dir/../guidelines/settings.sh" branch)
+git fetch -q --prune origin
+
+echo "== Open Dependabot alerts"
+gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq '.[] |
+  "\(.security_advisory.severity)  \(.dependency.package.name)  \(.dependency.manifest_path)  \(.security_advisory.summary)"' 2>&1
+
+echo "== Suppressions: take each out in a throwaway worktree and run the checks"
+git grep -nE 'eslint-disable|@ts-(ignore|expect-error|nocheck)|# *noqa|# *type: *ignore|# *pragma: *no cover|pylint: *disable|nolint|rubocop:disable|#\[allow\(|@SuppressWarnings|biome-ignore|prettier-ignore|\b(it|test|describe)\.skip\(|\bx(it|describe)\(|pytest\.mark\.(skip|xfail)|@unittest\.skip|#\[ignore\]|t\.Skip\(' -- ':!.agents/'
+
+echo "== Section references in the skills that no longer hold"
+sh "$dir/check-skill-refs.sh"
+
+if [ -f docs/architecture.md ]; then
+  commit=$(grep -oE '\b[0-9a-f]{7,40}\b' docs/architecture.md | head -n 1)
+  if [ -n "$commit" ] && git cat-file -e "$commit^{commit}" 2>/dev/null; then
+    echo "== Commits since docs/architecture.md: $(git rev-list --count "$commit..origin/$base")"
+  else
+    echo "== docs/architecture.md names no commit of this repo"
+  fi
+fi
+
+echo "== Open issues a merged PR closes"
+merged=$(gh pr list --state merged --limit 300 --json closingIssuesReferences \
+  --jq '[.[].closingIssuesReferences[].number]')
+gh issue list --state open --limit 500 --json number,title |
+  jq -r --argjson merged "$merged" '.[] | select(.number | IN($merged[])) | "#\(.number) \(.title)"'
+
+echo "== Merged branches still on origin"
+git branch -r --merged "origin/$base" | grep -vE "origin/($base|HEAD)( |$)"
+exit 0

@@ -1,0 +1,87 @@
+#!/bin/sh
+# The mechanical steps of a release. Run from the repository root.
+#   sh .agents/skills/release/release.sh prs
+#     checks the main checkout, then lists the PRs merged since the last tag
+#   sh .agents/skills/release/release.sh tag <X.Y.Z> <release workflow file>
+#     checks CHANGELOG.md and main, tags, and waits for the release
+#   sh .agents/skills/release/release.sh undo <X.Y.Z>
+#     deletes the release and the tag
+set -e
+base=$(sh "$(dirname "$0")/../guidelines/settings.sh" branch)
+
+ready() {
+  git switch -q "$base"
+  git pull -q --ff-only
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "The checkout has uncommitted changes." >&2
+    exit 1
+  fi
+  run=$(gh run list --branch "$base" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+  if [ -n "$run" ] && ! gh run watch "$run" --exit-status >/dev/null; then
+    echo "The last CI run on $base failed: https://github.com/$(gh repo view --json nameWithOwner --jq .nameWithOwner)/actions/runs/$run" >&2
+    exit 1
+  fi
+}
+
+version_ok() {
+  printf '%s\n' "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+    { echo "The version is X.Y.Z, without a v: $1" >&2; exit 2; }
+}
+
+case $1 in
+prs)
+  ready
+  last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+  if [ -z "$last" ]; then
+    echo "No release yet. Every merged PR:"
+    gh pr list --state merged --base "$base" --limit 500 --json number,title,body
+    exit 0
+  fi
+  echo "Last release: $last"
+  since=$(git log -1 --format=%cI "$last")
+  at=$(git rev-list -n 1 "$last")
+  gh pr list --state merged --base "$base" --limit 500 --search "merged:>$since" \
+    --json number,title,body,mergeCommit |
+    jq --arg at "$at" '[.[] | select(.mergeCommit.oid != $at) | del(.mergeCommit)]'
+  ;;
+tag)
+  version=$2
+  workflow=$3
+  version_ok "$version"
+  [ -n "$workflow" ] || { echo "usage: release.sh tag <X.Y.Z> <release workflow file>" >&2; exit 2; }
+  ready
+  top=$(grep -m 1 '^## ' CHANGELOG.md || true)
+  if ! printf '%s\n' "$top" | grep -qE "^## $(printf '%s' "$version" | sed 's/\./\\./g') — [0-9]{1,2} [A-Z][a-z]+ [0-9]{4}$"; then
+    echo "The top section of CHANGELOG.md must be \"## $version — <day> <Month> <year>\", not: $top" >&2
+    exit 1
+  fi
+  git tag "v$version"
+  git push -q origin "v$version"
+  sha=$(git rev-parse HEAD)
+  run=
+  for _ in $(seq 30); do
+    run=$(gh run list --workflow "$workflow" --limit 5 --json databaseId,headSha \
+      --jq ".[] | select(.headSha == \"$sha\") | .databaseId" | head -n 1)
+    [ -n "$run" ] && break
+    sleep 2
+  done
+  [ -n "$run" ] || { echo "$workflow did not start for v$version." >&2; exit 1; }
+  gh run watch "$run" --exit-status >/dev/null || { echo "$workflow failed: see run $run." >&2; exit 1; }
+  if [ "$(gh release view "v$version" --json isDraft --jq .isDraft)" = true ]; then
+    echo "The release v$version is a draft." >&2
+    exit 1
+  fi
+  echo "Released v$version. Files:"
+  gh release view "v$version" --json assets --jq '.assets[].name'
+  ;;
+undo)
+  version_ok "$2"
+  gh release delete "v$2" --yes 2>/dev/null || true
+  git push -q origin ":refs/tags/v$2"
+  git tag -d "v$2"
+  ;;
+*)
+  echo "usage: release.sh prs | tag <X.Y.Z> <workflow> | undo <X.Y.Z>" >&2
+  exit 2
+  ;;
+esac

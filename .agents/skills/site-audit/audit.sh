@@ -1,0 +1,85 @@
+#!/bin/sh
+# Runs the site audit's tools and prints only what fails. Run from the
+# repository root, with the build served at <url>.
+#   sh .agents/skills/site-audit/audit.sh pages <url> <build folder> [skip...]
+#     Lighthouse, mobile and desktop, and pa11y (axe and HTML_CodeSniffer)
+#     on every page of the build. Each skip is the start of a path in the
+#     build that holds no real pages.
+#   sh .agents/skills/site-audit/audit.sh links <url>
+#     broken links: the site's own, then outbound ones
+#   sh .agents/skills/site-audit/audit.sh headers <live url>
+#     security headers, and that http:// redirects to https://
+# Exits 1 when something fails.
+command=$1
+url=${2%/}
+[ -n "$url" ] || { echo "usage: audit.sh pages|links|headers <url> ..." >&2; exit 2; }
+status=0
+
+case $command in
+pages)
+  build=$3
+  shift 3
+  [ -d "$build" ] || { echo "No build in $build: build the site first." >&2; exit 2; }
+  out=$(mktemp -d)
+  chrome=${PUPPETEER_EXECUTABLE_PATH:-}
+  [ -n "$chrome" ] || [ ! -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] ||
+    chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  [ -n "$chrome" ] || chrome=$(command -v google-chrome chromium chromium-browser | head -n 1)
+  export PUPPETEER_EXECUTABLE_PATH="$chrome" CHROME_PATH="$chrome"
+  pages=$(cd "$build" && find . -name '*.html' | sed 's|^\./||' | sort)
+  for skip in "$@"; do
+    pages=$(printf '%s\n' "$pages" | grep -v "^${skip%/}/")
+  done
+  printf '%-40s %-8s %5s %5s %5s %5s\n' page device perf a11y bp seo
+  for page in $pages; do
+    path=/$(printf '%s' "$page" | sed -E 's|(^\|/)index\.html$|\1|')
+    for device in mobile desktop; do
+      preset=
+      [ "$device" = desktop ] && preset=--preset=desktop
+      npx -y lighthouse@12 "$url$path" --quiet --chrome-flags="--headless=new" $preset \
+        --output=json --output-path="$out/lh.json" >/dev/null 2>&1 ||
+        { echo "$path: Lighthouse could not run ($device)"; status=1; continue; }
+      line=$(jq -r '[.categories[] | (.score * 100 | round)] | @tsv' "$out/lh.json")
+      # shellcheck disable=SC2086
+      set -- $line
+      printf '%-40s %-8s %5s %5s %5s %5s\n' "$path" "$device" "$1" "$2" "$3" "$4"
+      if [ "$1" -lt 90 ] || [ "$2" -lt 100 ] || [ "$3" -lt 90 ] || [ "$4" -lt 100 ]; then
+        status=1
+        jq -r '.categories[].auditRefs[].id as $id | .audits[$id] // empty
+          | select(.score != null and .score < 0.9 and .scoreDisplayMode != "informative")
+          | "    \(.id): \(.title)"' "$out/lh.json" | sort -u
+      fi
+    done
+    npx -y pa11y@9 --runner axe --runner htmlcs --wait 1000 --reporter json \
+      "$url$path" >"$out/pa11y.json" 2>/dev/null
+    found=$(jq -r '.[] | select(.runnerExtras.needsFurtherReview | not)
+      | "    \(.runner) \(.code) \(.selector)"' "$out/pa11y.json" 2>/dev/null)
+    if [ -n "$found" ]; then
+      echo "$path: accessibility"
+      echo "$found"
+      status=1
+    fi
+  done
+  echo "Lighthouse reports: $out"
+  ;;
+links)
+  npx -y linkinator@6 "$url/" --recurse --skip "^(?!${url})" || status=1
+  npx -y linkinator@6 "$url/" --recurse || status=1
+  ;;
+headers)
+  headers=$(curl -sIL "$url/")
+  for header in strict-transport-security 'x-content-type-options: *nosniff' referrer-policy \
+    permissions-policy x-frame-options 'content-security-policy:.*frame-ancestors'; do
+    printf '%s\n' "$headers" | grep -qiE "^$header" ||
+      { echo "missing: $header"; status=1; }
+  done
+  host=${url#https://}
+  final=$(curl -sIL -o /dev/null -w '%{url_effective}' "http://$host/")
+  [ "${final%/}" = "$url" ] || { echo "http://$host/ ends at $final, not $url"; status=1; }
+  ;;
+*)
+  echo "usage: audit.sh pages|links|headers <url> ..." >&2
+  exit 2
+  ;;
+esac
+exit "$status"
