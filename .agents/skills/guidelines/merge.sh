@@ -5,8 +5,9 @@
 # also shows the commit statuses that outside CI reports. Without checks,
 # it merges only when no workflow in .github/workflows/ runs on
 # pull_request* or push: a push run also reports on the PR's commit. Exits
-# 1 when a check fails or is missing or the settings can't be read, and 2
-# when involvement.merge is maintainer: then the maintainer merges.
+# 1 when a check fails or is missing, or the settings or a workflow can't
+# be read, and 2 when involvement.merge is maintainer: then the maintainer
+# merges.
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
 dir=$(dirname "$0")
@@ -24,7 +25,11 @@ until [ -n "$(gh pr checks "$pr" 2>/dev/null)" ]; do
   if [ "$waited" -ge "${MERGE_WAIT:-60}" ]; then
     for file in .github/workflows/*.yml .github/workflows/*.yaml; do
       [ -f "$file" ] || continue
-      if yq -o=json '.on' "$file" | jq -e 'if type == "string" then [.] elif type == "array" then .
+      triggers=$(yq -o=json '.on' "$file" 2>/dev/null) || {
+        echo "$file is not valid YAML, so its triggers are unknown: PR #$pr is not merged without checks." >&2
+        exit 1
+      }
+      if printf '%s\n' "$triggers" | jq -e 'if type == "string" then [.] elif type == "array" then .
         elif type == "object" then keys else [] end | any(startswith("pull_request") or . == "push")' >/dev/null; then
         echo "No check started on PR #$pr in ${MERGE_WAIT:-60}s, though $file runs on PRs or pushes: run this again later." >&2
         exit 1

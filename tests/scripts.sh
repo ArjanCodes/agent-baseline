@@ -132,6 +132,8 @@ for on in 'on:
   printf '%s\n' "$on" >.github/workflows/ci.yml
   check "merge: refuses when no check starts but a workflow runs on PRs or pushes ($(printf '%s\n' "$on" | tr '\n' ' '))" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 done
+printf 'on: [push\n' >.github/workflows/ci.yml
+check "merge: refuses when no check starts and a workflow does not parse" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'on:\n  workflow_dispatch:\n  schedule:\n    - cron: "0 6 * * *"\n' >.github/workflows/ci.yml
 MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null
 check "merge: merges a PR when no workflow runs on PRs or pushes" 'grep -qx "pr merge 8 --merge --delete-branch" "$tmp/gh.log"'
