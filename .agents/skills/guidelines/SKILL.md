@@ -58,7 +58,8 @@ scripts from the repository root.
 ## Test and try it
 
 - A change in behaviour, or a bug fix, gets a test that fails without
-  it. The `write-tests` skill picks the kind and says how to prove it.
+  it. Test through the way the code is used, not its internals, never
+  only for coverage, in the style of the tests already there.
 - Run the app ("Run" in the `project` skill), use the change as a user
   would, and look at the result. Passing checks do not prove it works.
 - Say in your summary what you tried, and what you could not try and
@@ -77,10 +78,9 @@ scripts from the repository root.
 This holds for every Markdown file an agent reads: `AGENTS.md`, the skills,
 their references and `docs/`.
 
-- When a machine can check a rule, write the check, not prose: a type, a
-  lint rule, a test, or a script in the skill's folder (the `add-check`
-  skill). Then delete the prose, or cut it to one line that names the
-  check.
+- When a machine can check a rule, write the check, not prose: a lint
+  rule, a test, a type, or a script in the skill's folder. Then delete
+  the prose, or cut it to one line that names the check.
 - Delete a line that only repeats the code, a script or another file.
 - Keep in Markdown only what needs judgment, in as few words as it takes.
 - When an agent makes the same mistake twice, add a check, not more

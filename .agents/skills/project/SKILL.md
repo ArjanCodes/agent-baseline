@@ -24,19 +24,6 @@ CI runs these too. Run the ones for the parts you touched.
 - `<format check>`, `<lint>`, `<typecheck>`
 - `<tests>`
 
-## Tests
-
-<!-- For the write-tests skill: where each kind lives and how to run it.
-     Delete the kinds the project doesn't use. -->
-
-- Unit: `<next to the code, *.test.ts>`, run with `<command>`.
-- Integration: `<tests/integration/>`, run with `<command>`; the fakes of
-  outside services: `<tests/fakes/>`.
-- End to end: `<tests/e2e/>`, run with `<command>`.
-- Property and model: `<*.property.test.ts>`, with `<fast-check>`.
-- Golden: `<tests/golden/>`; update one with `<command>`.
-- Lint rules and scan tests: `<lint/>`, `<the scan tests>`.
-
 ## Run
 
 - Start the app: `<dev command>`, on `<local url>`.
