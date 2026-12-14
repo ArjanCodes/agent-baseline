@@ -27,6 +27,9 @@ issue, except where this list says the summary.
      a check could enforce ("Checks over prose" in the `guidelines`
      skill), in one issue; such a rule in a shared skill goes in the
      summary.
+   - **Static analysis:** list in one issue each of the four checks under
+     "Static analysis" in the `housekeeping` skill that the project does
+     not run yet.
    - **Architecture:** when commits landed since the commit the document
      names, open an issue to update it (the `architecture` skill).
    - **The repo:** name the issues a merged PR closes and the merged

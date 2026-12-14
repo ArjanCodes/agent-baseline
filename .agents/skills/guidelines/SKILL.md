@@ -60,6 +60,29 @@ scripts from the repository root.
 - A change in behaviour, or a bug fix, gets a test that fails without
   it. Test through the way the code is used, not its internals, never
   only for coverage, in the style of the tests already there.
+- Choose the kind of test by what the behaviour does. When more than one
+  kind fits, use the one that comes first here:
+  1. It crosses a database, an outside service or a permission check: an
+     integration test. It runs the real code, with fakes only for the
+     outside services.
+  2. A person goes through it in the browser or the app: an end-to-end
+     test.
+  3. Its output is a contract that other people or systems read, such as
+     an API response, an email or a request to a service: a snapshot or
+     golden test, which compares the output with a committed file.
+  4. It is pure logic with many possible inputs, such as parsing or money
+     math: a property-based test. When the input comes from outside and
+     can be malformed, also fuzz it.
+  5. Rules apply to sequences of actions, such as a lifecycle: a
+     model-based test. It runs random sequences of actions and compares
+     each step with a simple model of the rules.
+  6. Two implementations must behave the same, such as a fake and the real
+     service: a differential test. It runs the same steps on both and
+     compares the results.
+  7. The code depends on an outside API: a contract test, which checks
+     that the API still behaves as the code expects.
+  8. It is pure logic with a few cases: a unit test. Write a unit test
+     only when none of the kinds above fits.
 - Run the app ("Run" in the `project` skill), use the change as a user
   would, and look at the result. Passing checks do not prove it works.
 - Say in your summary what you tried, and what you could not try and
@@ -78,9 +101,10 @@ scripts from the repository root.
 This holds for every Markdown file an agent reads: `AGENTS.md`, the skills,
 their references and `docs/`.
 
-- When a machine can check a rule, write the check, not prose: a lint
-  rule, a test, a type, or a script in the skill's folder. Then delete
-  the prose, or cut it to one line that names the check.
+- When a machine can check a rule, write the check, not prose: a static
+  analysis check ("Static analysis" in the `housekeeping` skill), a test
+  ("Test and try it"), or a script in the skill's folder.
+  Then delete the prose, or cut it to one line that names the check.
 - Delete a line that only repeats the code, a script or another file.
 - Keep in Markdown only what needs judgment, in as few words as it takes.
 - When an agent makes the same mistake twice, add a check, not more
