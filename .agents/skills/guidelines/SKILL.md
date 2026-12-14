@@ -69,9 +69,9 @@ scripts from the repository root.
   only for coverage, in the style of the tests already there.
 - Choose the kind of test by what the behaviour does. When more than one
   kind fits, use the one that comes first here:
-  1. It crosses a database, an outside service or a permission check: an
-     integration test. It runs the real code, with fakes only for the
-     outside services.
+  1. Your code's path crosses a database, an outside service or a
+     permission check: an integration test. It runs the real code, with
+     fakes only for the outside services, at their boundary.
   2. A person goes through it in the browser or the app: an end-to-end
      test.
   3. Its output is a contract that other people or systems read, such as
@@ -86,8 +86,9 @@ scripts from the repository root.
   6. Two implementations must behave the same, such as a fake and the real
      service: a differential test. It runs the same steps on both and
      compares the results.
-  7. The code depends on an outside API: a contract test, which checks
-     that the API still behaves as the code expects.
+  7. The code depends on an outside API: also a contract test, beside
+     the test the list chose. It checks that the API itself still behaves
+     as the code and its fake expect.
   8. It is pure logic with a few cases: a unit test. Write a unit test
      only when none of the kinds above fits.
 - Run the app ("Run" in the `project` skill), use the change as a user
