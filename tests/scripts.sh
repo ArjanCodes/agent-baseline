@@ -69,10 +69,21 @@ repo settings
 check "settings: defaults without a file" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ]'
 check "settings: a list prints one item a line" '[ "$(sh "$skills/guidelines/settings.sh" unattended.merge-without-review | wc -l | tr -d " ")" = 8 ]'
 mkdir -p .agents
-printf 'merge-method: squash\ninvolvement:\n  review: sometimes\n' >.agents/settings.yml
+cp "$skills/../settings.yml" .agents/settings.yml
+check "settings: the template, all comments, gives the defaults" '[ "$(sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" = "$(cd "$tmp" && sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" ] && [ "$(sh "$skills/guidelines/settings.sh" involvement.merge)" = agent ]'
+printf 'merge-method: squash\nbranch: "a b"\n' >.agents/settings.yml
 check "settings: a valid value wins" '[ "$(sh "$skills/guidelines/settings.sh" merge-method 2>/dev/null)" = squash ]'
-check "settings: an unknown value falls back to the default" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review 2>/dev/null)" = on-pr ]'
-check "settings: an unknown value is reported" 'sh "$skills/guidelines/settings.sh" branch 2>&1 >/dev/null | grep -q "involvement.review"'
+check "settings: an unknown branch falls back to the default" '[ "$(sh "$skills/guidelines/settings.sh" branch 2>/dev/null)" = main ]'
+check "settings: an unknown value is reported" 'sh "$skills/guidelines/settings.sh" merge-method 2>&1 >/dev/null | grep -q "branch"'
+for bad in 'involvement:\n  review: sometimes' 'involvement:\n  merge: maintainers' 'involvement:\n  plan: rarely' 'involvement:\n  merges: maintainer' 'involvement: maintainer' 'unattended:\n  merge-without-review: non' 'unattended:\n  merge-without-reveiw: all' 'merge-method: merge\ninvolvement: [\n' 'maintainer'; do
+  printf '%b\n' "$bad" >.agents/settings.yml
+  check "settings: fails rather than use a looser default ($(printf '%b' "$bad" | tr '\n' ' '))" '! sh "$skills/guidelines/settings.sh" merge-method >/dev/null 2>"$tmp/settings.err" && grep -q "fix" "$tmp/settings.err"'
+done
+mkdir -p .github/workflows && printf 'on: pull_request\n' >.github/workflows/ci.yml
+printf 'involvement:\n  merge: maintainers\n' >.agents/settings.yml
+stub 'case $1$2 in prchecks) echo "build pass";; esac'
+check "settings: merge.sh does not merge when the settings can't be read" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+rm -rf .github
 printf 'involvement:\nbranch:\n' >.agents/settings.yml
 check "settings: an empty section keeps its defaults" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ] && [ "$(sh "$skills/guidelines/settings.sh" branch)" = main ]'
 printf 'unattended:\n  merge-without-review: [docs, typoo]\n' >.agents/settings.yml

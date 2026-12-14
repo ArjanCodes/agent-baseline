@@ -4,8 +4,11 @@
 # A setting is a path such as involvement.review; a list prints one item a
 # line. A setting or value the skills don't know is reported on stderr and
 # replaced by its default; an unknown category is left out of its list.
-# Installs jq and yq when missing (setup.sh). Exits 1 when that fails or
-# the setting has no value.
+# It exits 1 instead, so that no script goes on, when the file is not valid
+# YAML, or holds a setting or value it doesn't know under involvement or
+# for unattended.merge-without-review: their defaults may allow more than
+# the maintainer meant. Installs jq and yq when missing (setup.sh). Exits 1
+# when that fails or the setting has no value.
 file=.agents/settings.yml
 dir=$(dirname "$0")
 # shellcheck source=.agents/skills/guidelines/setup.sh
@@ -34,9 +37,11 @@ unattended:
 own='{}'
 if [ -f "$file" ]; then
   own=$(yq -o=json '. // {}' "$file" 2>/dev/null) || {
-    echo "settings: $file is not valid YAML; the defaults apply" >&2
-    own='{}'
+    echo "settings: $file is not valid YAML: fix it first." >&2
+    exit 1
   }
+  [ "$(printf '%s' "$own" | jq -r type)" = object ] ||
+    { echo "settings: $file holds settings, not a value: fix it first." >&2; exit 1; }
   categories=$(sed -n "s/^categories='\(.*\)'$/\1/p" "$dir/check-settings.sh")
   own=$(printf '%s' "$own" | jq --arg known "$categories" '
     walk(if type == "object" then with_entries(select(.value != null)) else . end)
@@ -53,13 +58,17 @@ if [ -f "$file" ]; then
   printf '%s' "$own" | yq -P '.' >"$tmp"
   problems=$(sh "$dir/check-settings.sh" "$tmp" 2>&1)
   rm -f "$tmp"
+  strict=$(printf '%s\n' "$problems" | grep -E '^(involvement[ .]|unattended( |\.merge-without-review |\.[^ ]+ is not a setting))')
+  if [ -n "$strict" ]; then
+    printf '%s\n' "$strict" | while IFS= read -r line; do
+      echo "settings: $line: fix $file first." >&2
+    done
+    exit 1
+  fi
   if [ -n "$problems" ]; then
     printf '%s\n' "$problems" | while IFS= read -r line; do
       echo "settings: $line; the default applies" >&2
     done
-    case $problems in
-      "the file"*) own='{}' ;;
-    esac
     for at in $(printf '%s\n' "$problems" | cut -d' ' -f1 | grep -v '^the$' | sort -u); do
       own=$(printf '%s' "$own" | jq --arg at "$at" 'delpaths([$at | split(".")])')
     done

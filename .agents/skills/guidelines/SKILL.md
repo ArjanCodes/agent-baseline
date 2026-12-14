@@ -18,6 +18,10 @@ scripts from the repository root.
   `sh .agents/skills/guidelines/setup.sh` and act on its message.
 - When it reports a setting or value it doesn't know, it uses the
   default. Say so in your summary.
+- When the file is not valid YAML, or `involvement` or
+  `unattended.merge-without-review` holds something it doesn't know, it
+  exits 1 and the scripts stop. Tell the maintainer; never guess the
+  value.
 - The settings file is the maintainer's. Change it only when they ask,
   and never in unattended work.
 - Where a skill says `main`, it means the `branch` setting.
