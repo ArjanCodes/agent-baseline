@@ -1,6 +1,6 @@
 # Agent baseline
 
-A starting point for working with a coding agent: seven skills that tell the agent how the work goes in your repo, and one for what your project is. They cover worktrees, issues, PRs, code quality, a consistent UI, releases, documenting and reviewing the architecture, auditing a website and work that runs without you watching.
+A starting point for working with a coding agent: ten skills that tell the agent how the work goes in your repo, and one for what your project is. They cover worktrees, issues, PRs, code quality, tests and checks, a consistent UI, releases, documenting and reviewing the architecture, auditing a website and work that runs without you watching.
 
 This is the setup I use in my own projects, with the project-specific parts taken out. The skills name no particular coding agent, so they work with any that can read files and run commands.
 
@@ -15,6 +15,9 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `AGENTS.md` | Points any agent at the skills. |
 | `.agents/skills/guidelines` | How the work goes: a worktree per job, existing dependencies first, issues, merging, writing down lessons and gotchas. |
 | `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
+| `.agents/skills/write-tests` | Which kind of test guards a behaviour (integration, end to end, property, model, golden, differential, type, unit), and proving it fails without the change. |
+| `.agents/skills/prune-tests` | Removing tests that guard no behaviour, and the code that exists only for them. |
+| `.agents/skills/add-check` | Turning a rule into a check that fails the build: a type, a lint rule or a scan test, instead of prose. |
 | `.agents/skills/ui-consistency` | The questions for a change to what people see: shared controls, theme colours, the same sizes, states and wording. |
 | `.agents/skills/architecture` | Writing and updating `docs/architecture.md` (text and Mermaid diagrams, from the code), and reviewing the design for improvements. |
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
@@ -22,7 +25,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
-| `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
+| `.github/workflows/sync-skills.yml` | Keeps the ten shared skills up to date in your repos (see below). |
 | `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
@@ -51,7 +54,7 @@ On Windows, enable symlinks in Git (`git config core.symlinks true`) or copy the
 Then fill in the `project` skill: replace everything in `<angle brackets>`, and delete the sections you don't need. The other skills stay as they are, so they can be kept up to date (below).
 
 1. At the top, a few lines about what the project is.
-2. Its install, check, run, update and audit commands, and its own security questions.
+2. Its install, check, run, update and audit commands, where each kind of test lives ("Tests"), and its own security questions.
 3. How a release is made, or drop the `release` skill. To drop a skill, delete its folder and name it under `skills.ignore` in `.agents/settings.yml`, so an update doesn't bring it back.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and drop the `site-audit` skill. If it has no UI, drop the `ui-consistency` skill.
@@ -79,7 +82,7 @@ The workflow that keeps the skills up to date also checks the file, and fails on
 
 ## Keep the skills up to date
 
-The seven skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
+The ten skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
 
 1. Fill in the `project` skill as above. A repo that already adapted the skills moves everything it changed in them into `project` first: the update would undo it. The agent can do this: *"Move what this repo changed in the shared skills into the `project` skill, as the agent-baseline README says."*
 2. Add `.github/workflows/shared-skills.yml`:
