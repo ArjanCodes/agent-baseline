@@ -76,11 +76,10 @@ When you are not sure, it goes to review.
 
 Only collaborators set labels, so `automerge` on an issue is the
 maintainer's approval of the result it describes. Its PR merges when its
-checks pass, with no category and no size limit (of `classify.sh`, only
-the paths count), unless it touches the
-first item of "Always for review", changes `.agents/settings.yml`, this
-skill or a rule about approvals or merging, deletes content, data or
-features, or differs from what the issue describes.
+checks pass, with no category and no size limit. It goes to review when
+`classify.sh` lists a path that always goes to review, or when it touches
+the first item of "Always for review", deletes content, data or features,
+or differs from what the issue describes.
 
 ## How to work
 
