@@ -35,7 +35,7 @@ where it says more, it wins.
   needs more than a few lines. Name both in your summary.
 - **Check:** `sh .agents/skills/architecture/check-names.sh` lists each
   path and name in backticks that the repo does not have, and fails when
-  a Mermaid diagram does not parse. Fix or remove each one, except files
+  a Mermaid diagram does not parse or mermaid-cli cannot run. Fix or remove each one, except files
   the app writes at runtime. Without mermaid-cli, keep the diagrams to
   plain syntax: no HTML in labels, and quote a label with brackets or
   parentheses (`A["sync (git)"]`). Also grep the names in diagrams that are not
