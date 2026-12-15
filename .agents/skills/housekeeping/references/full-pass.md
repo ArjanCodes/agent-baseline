@@ -27,9 +27,6 @@ issue, except where this list says the summary.
      `docs/` and the skills that aren't shared that a check could enforce,
      and the steps in them that a script could do ("Checks over prose" in
      the `guidelines` skill). One in a shared skill goes in the summary.
-   - **Static analysis:** list in one issue each of the four checks under
-     "Static analysis" in the `housekeeping` skill that the project does
-     not run yet.
    - **Architecture:** when commits landed since the commit the document
      names, open an issue to update it (the `architecture` skill).
    - **The repo:** the open issues a merged PR closes or names may be

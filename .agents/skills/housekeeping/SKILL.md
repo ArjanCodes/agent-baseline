@@ -29,19 +29,6 @@ The code quality rules. Where the `project` skill says more, it wins.
   and remove it afterwards.
 - "Nothing to tidy" is a valid result.
 
-## Static analysis
-
-Static analysis finds problems before the code runs. The project runs it
-with the commands under "Checks" in the `project` skill, and CI runs them
-too. A project has these four checks, where its languages allow them:
-
-1. A type checker.
-2. A formatter, and a linter that includes the project's own rules for
-   patterns that must not appear in the code.
-3. An architecture check: which part may import which other part, and
-   which dependencies each part may use.
-4. A dead-code check: unused files, exports and dependencies.
-
 ## The questions
 
 1. **Shortest solution.** Is this the shortest solution that fully solves
@@ -52,9 +39,8 @@ too. A project has these four checks, where its languages allow them:
    and layers, and a few clear lines over a clever general solution.
 3. **Unused things.** Remove code, parameters, types, style rules, test
    helpers, files and dependencies that nothing uses, including what this
-   change made obsolete. Run the dead-code check ("Static analysis") when
-   the project has one. Without it, a dependency is used only if
-   something imports it: grep for it.
+   change made obsolete. A dependency is used only if something imports
+   it: grep for it.
 4. **Performance, cheaply.** Take an easy win that adds no complexity:
    work repeated in a loop or on every render or request, a read or query
    that could happen once, a quadratic search over something that grows.

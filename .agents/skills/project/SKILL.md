@@ -22,7 +22,6 @@ its main parts live.>
 CI runs these too. Run the ones for the parts you touched.
 
 - `<format check>`, `<lint>`, `<typecheck>`
-- `<architecture check: which part may import which>`, `<dead-code check>`
 - `<tests>`
 
 ## Run
