@@ -22,11 +22,11 @@ issue, except where this list says the summary.
    - **Skills:** file the broken section references it lists. Check that
      each gotcha in `.agents/skills/` is still true and that the file,
      function or setting it names exists. File the stale and duplicate
-     ones in one issue; one in a shared skill goes in the summary. List the
-     rules in `AGENTS.md`, `docs/` and the skills that aren't shared that
-     a check could enforce ("Checks over prose" in the `guidelines`
-     skill), in one issue; such a rule in a shared skill goes in the
-     summary.
+     ones in one issue; one in a shared skill goes in the summary.
+   - **Rules into code:** list in one issue the rules in `AGENTS.md`,
+     `docs/` and the skills that aren't shared that a check could enforce,
+     and the steps in them that a script could do ("Checks over prose" in
+     the `guidelines` skill). One in a shared skill goes in the summary.
    - **Static analysis:** list in one issue each of the four checks under
      "Static analysis" in the `housekeeping` skill that the project does
      not run yet.

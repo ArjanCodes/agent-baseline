@@ -68,12 +68,15 @@ too. A project has these four checks, where its languages allow them:
    make the code clearer now.
 6. **Easier to work on.** Would a better name, a short comment saying
    _why_, a test for the case just fixed, or a gotcha in a skill save the
-   next person time? Could a rule written in Markdown be a check instead
-   ("Checks over prose" in the `guidelines` skill)? Do the docs
-   (READMEs, `docs/`) still match the code? When the change adds, removes
-   or renames a part, a boundary, a stored format or a main flow, update
-   `docs/architecture.md` in the same change (the `architecture` skill).
-7. **Security.** Skip this question unless the code handles one of these.
+   next person time? Do the docs (READMEs, `docs/`) still match the
+   code? When the change adds, removes or renames a part, a boundary, a
+   stored format or a main flow, update `docs/architecture.md` in the
+   same change (the `architecture` skill).
+7. **Rules into code.** Is there a rule in Markdown that a machine could
+   check, or a step an agent does by hand that is the same every time?
+   Write the check or the script, and cut the prose to one line that
+   names it ("Checks over prose" in the `guidelines` skill).
+8. **Security.** Skip this question unless the code handles one of these.
    Then read it as an attacker would:
    - input from outside (a form, a request, a file, a URL, a repository):
      can it read or write where it should not, reach another user's
@@ -90,7 +93,7 @@ too. A project has these four checks, where its languages allow them:
 
    A problem you can't fix in this change goes only in your summary
    ("Security problems" in the `guidelines` skill).
-8. **One look.** When the change touches what a person sees (a
+9. **One look.** When the change touches what a person sees (a
    stylesheet, a component, a label), ask the questions of the
    `ui-consistency` skill.
 

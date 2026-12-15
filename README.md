@@ -14,7 +14,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | --- | --- |
 | `AGENTS.md` | Points any agent at the skills. |
 | `.agents/skills/guidelines` | How the work goes: a worktree per job, existing dependencies first, issues, merging, writing down lessons and gotchas. |
-| `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
+| `.agents/skills/housekeeping` | The questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
 | `.agents/skills/ui-consistency` | The questions for a change to what people see: shared controls, theme colours, the same sizes, states and wording. |
 | `.agents/skills/architecture` | Writing and updating `docs/architecture.md` (text and Mermaid diagrams, from the code), and reviewing the design for improvements. |
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |

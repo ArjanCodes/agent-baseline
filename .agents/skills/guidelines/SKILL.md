@@ -104,13 +104,18 @@ scripts from the repository root.
 
 ## Checks over prose
 
-This holds for every Markdown file an agent reads: `AGENTS.md`, the skills,
-their references and `docs/`.
+What code can do, code does: it gives the same result every time, and
+is faster than an agent that does the work from a rule. This holds for
+every Markdown file an agent reads: `AGENTS.md`, the skills, their
+references and `docs/`.
 
 - When a machine can check a rule, write the check, not prose: a static
   analysis check ("Static analysis" in the `housekeeping` skill), a test
   ("Test and try it"), or a script in the skill's folder.
   Then delete the prose, or cut it to one line that names the check.
+- When a step is the same every time (commands in a fixed order, a
+  count, a lookup), write a script that does it, and name the script in
+  one line.
 - Delete a line that only repeats the code, a script or another file.
 - Keep in Markdown only what needs judgment, in as few words as it takes.
 - When an agent makes the same mistake twice, add a check, not more
