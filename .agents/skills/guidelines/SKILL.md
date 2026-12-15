@@ -83,7 +83,10 @@ scripts from the repository root.
 What code can do, code does: it gives the same result every time, and
 is faster than an agent that does the work from a rule. This holds for
 every Markdown file an agent reads: `AGENTS.md`, the skills, their
-references and `docs/`.
+references and `docs/`. It does not hold for a description of the design
+at a high level, such as `docs/architecture.md`: that explains how the
+parts fit, which no check does, so keep it even where it repeats the
+code.
 
 - When a machine can check a rule, write the check, not prose: a lint
   rule, a test, a type, or a script in the skill's folder. Then delete
