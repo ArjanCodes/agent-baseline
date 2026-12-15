@@ -9,6 +9,7 @@
 # as a follow-up, leaves it free.
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
+setup_need jq
 settings=$(dirname "$0")/../guidelines/settings.sh
 per_run=$(sh "$settings" unattended.prs-per-run) || exit 1
 queue_max=$(sh "$settings" unattended.review-queue) || exit 1

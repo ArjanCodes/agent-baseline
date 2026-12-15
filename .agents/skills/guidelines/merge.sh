@@ -5,9 +5,9 @@
 # also shows the commit statuses that outside CI reports. Without checks,
 # it merges only when no workflow in .github/workflows/ runs on
 # pull_request* or push: a push run also reports on the PR's commit. Exits
-# 1 when a check fails or is missing, or the settings or a workflow can't
-# be read, and 2 when involvement.merge is maintainer: then the maintainer
-# merges.
+# 1 when a check fails or is missing, or the checks, the settings or a
+# workflow can't be read, and 2 when involvement.merge is maintainer: then
+# the maintainer merges.
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
 dir=$(dirname "$0")
@@ -20,11 +20,13 @@ if [ "$who" = maintainer ]; then
   exit 2
 fi
 
+checks=yes
 waited=0
 until [ -n "$(gh pr checks "$pr" 2>/dev/null)" ]; do
   if [ "$waited" -ge "${MERGE_WAIT:-60}" ]; then
     for file in .github/workflows/*.yml .github/workflows/*.yaml; do
       [ -f "$file" ] || continue
+      setup_need jq yq
       triggers=$(yq -o=json '.on' "$file" 2>/dev/null) || {
         echo "$file is not valid YAML, so its triggers are unknown: PR #$pr is not merged without checks." >&2
         exit 1
@@ -36,14 +38,15 @@ until [ -n "$(gh pr checks "$pr" 2>/dev/null)" ]; do
       fi
     done
     echo "No workflow runs on PRs or pushes: merging PR #$pr without checks."
+    checks=no
     break
   fi
   sleep 5
   waited=$((waited + 5))
 done
-if [ -n "$(gh pr checks "$pr" 2>/dev/null)" ] && ! gh pr checks "$pr" --watch --fail-fast >/dev/null; then
+if [ "$checks" = yes ] && ! gh pr checks "$pr" --watch --fail-fast >/dev/null; then
   gh pr checks "$pr" >&2
-  echo "A check failed on PR #$pr: fix it, then run this again." >&2
+  echo "A check failed on PR #$pr, or the checks could not be read: fix it, then run this again." >&2
   exit 1
 fi
 gh pr merge "$pr" "--$method" --delete-branch

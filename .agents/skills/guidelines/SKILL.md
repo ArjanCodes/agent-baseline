@@ -14,14 +14,12 @@ scripts from the repository root.
 - `sh .agents/skills/guidelines/settings.sh` prints the settings of
   `.agents/settings.yml` with each default filled in. Give it a setting,
   such as `involvement.review`, to print one value.
-- The scripts install `jq` and `yq` when missing. When that fails, run
-  `sh .agents/skills/guidelines/setup.sh` and act on its message.
-- When it reports a setting or value it doesn't know, it uses the
-  default. Say so in your summary.
-- When the file is not valid YAML, names a setting it doesn't know, or
-  `involvement` or `unattended.merge-without-review` holds a value it
-  doesn't know, it exits 1 and the scripts stop. Tell the maintainer; never guess the
-  value.
+- The scripts need `jq`, and `yq` once the settings file holds a
+  setting. They install nothing: a script stops and names the tool that
+  is missing. Tell the maintainer, and install it only when they say so.
+- When the file is not valid YAML, or holds a setting or value the
+  skills don't know, it exits 1 and the scripts stop. Tell the
+  maintainer; never guess the value.
 - The settings file is the maintainer's. Change it only when they ask,
   and never in unattended work.
 - Where a skill says `main`, it means the `branch` setting.

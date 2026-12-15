@@ -4,6 +4,7 @@
 #   sh .agents/skills/housekeeping/upkeep.sh
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
+setup_need jq
 dir=$(dirname "$0")
 base=$(sh "$dir/../guidelines/settings.sh" branch) || exit 1
 git fetch -q --prune origin

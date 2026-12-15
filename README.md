@@ -27,7 +27,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
-The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git` and `gh`. The `site-audit` and `architecture` scripts also use `npx` and `node` (Node.js), and `site-audit` and `setup.sh` use `curl`. On first use they install `jq` and `yq` when missing (`.agents/skills/guidelines/setup.sh`): with Homebrew if it is there, otherwise `jq` from the system package manager and `yq` from its official release, checked against its SHA-256, into `~/.local/bin`.
+The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git`, `gh` and `jq`, and [`yq`](https://github.com/mikefarah/yq) once `.agents/settings.yml` holds a setting. The `site-audit` and `architecture` scripts also use `npx` and `node` (Node.js), and `site-audit` uses `curl`. The scripts install nothing: one that lacks a tool stops and names it, and `sh .agents/skills/guidelines/setup.sh` says whether `jq` and `yq` are there.
 
 Two files exist only for tools that look in their own place: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` imports `AGENTS.md`. Delete them if you don't need them, or add the same for your tool.
 
@@ -83,7 +83,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 | `unattended.max-lines` | a whole number | `300` |
 | `unattended.max-lines-unreviewed` | a whole number | `100` |
 
-An unknown value falls back to its default, with a warning. Under `involvement`, and for `merge-without-review`, the scripts stop instead, as they do for an unknown setting or a file that is not valid YAML: there a default could allow more than you meant. An unknown category in a list is left out.
+The scripts stop when the file is not valid YAML, or holds a setting or a value they don't know: a default could allow more than you meant.
 
 - **Which skills:** `skills.use` and `skills.ignore`. `guidelines` is always used. `skills.baseline`, `skills.ref` and `skills.updates` say where the shared skills come from and whether their daily update merges itself ([below](#keep-the-skills-up-to-date)).
 - **How involved you are:** `involvement.plan` (a plan before building: `never`, `larger` or `always`), `involvement.review` (where you review: on the PR, before the PR, or every PR but the low-risk ones) and `involvement.merge` (`agent` or `maintainer`). `branch` and `merge-method` say where PRs land and how; with `rebase`, each commit of a PR should pass the checks.

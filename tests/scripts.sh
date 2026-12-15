@@ -71,13 +71,13 @@ check "settings: a list prints one item a line" '[ "$(sh "$skills/guidelines/set
 mkdir -p .agents
 cp "$skills/../settings.yml" .agents/settings.yml
 check "settings: the template, all comments, gives the defaults" '[ "$(sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" = "$(cd "$tmp" && sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" ] && [ "$(sh "$skills/guidelines/settings.sh" involvement.merge)" = agent ]'
-printf 'merge-method: squash\nbranch: "a b"\n' >.agents/settings.yml
+printf 'merge-method: squash\n' >.agents/settings.yml
 check "settings: a valid value wins" '[ "$(sh "$skills/guidelines/settings.sh" merge-method 2>/dev/null)" = squash ]'
-check "settings: an unknown branch falls back to the default" '[ "$(sh "$skills/guidelines/settings.sh" branch 2>/dev/null)" = main ]'
-check "settings: an unknown value is reported" 'sh "$skills/guidelines/settings.sh" merge-method 2>&1 >/dev/null | grep -q "branch"'
-for bad in 'involvement:\n  review: sometimes' 'involvement:\n  merge: maintainers' 'involvement:\n  plan: rarely' 'involvement:\n  merges: maintainer' 'involvement: maintainer' 'unattended:\n  merge-without-review: non' 'unattended:\n  merge-without-reveiw: all' 'involvment:\n  merge: maintainer' 'merge-method: merge\ninvolvement: [\n' 'maintainer'; do
+printf 'merge-method: squash\nbranch: "a b"\n' >.agents/settings.yml
+check "settings: an unknown value is named" 'sh "$skills/guidelines/settings.sh" merge-method 2>&1 >/dev/null | grep -q "branch"'
+for bad in 'branch: "a b"' 'merge-method: fast' 'skills:\n  updates: merg' 'unattended:\n  max-lines-unreviewed: 2O' 'unattended:\n  prs-per-run: one' 'unattended:\n  merge-without-review: [docs, typoo]' 'involvement:\n  review: sometimes' 'involvement:\n  merge: maintainers' 'involvement:\n  plan: rarely' 'involvement:\n  merges: maintainer' 'involvement: maintainer' 'unattended:\n  merge-without-review: non' 'unattended:\n  merge-without-reveiw: all' 'involvment:\n  merge: maintainer' 'merge-method: merge\ninvolvement: [\n' 'maintainer'; do
   printf '%b\n' "$bad" >.agents/settings.yml
-  check "settings: fails rather than use a looser default ($(printf '%b' "$bad" | tr '\n' ' '))" '! sh "$skills/guidelines/settings.sh" merge-method >/dev/null 2>"$tmp/settings.err" && grep -q "fix" "$tmp/settings.err"'
+  check "settings: fails rather than use a default ($(printf '%b' "$bad" | tr '\n' ' '))" '! sh "$skills/guidelines/settings.sh" merge-method >/dev/null 2>"$tmp/settings.err" && grep -q "fix" "$tmp/settings.err"'
 done
 mkdir -p .github/workflows && printf 'on: pull_request\n' >.github/workflows/ci.yml
 printf 'involvement:\n  merge: maintainers\n' >.agents/settings.yml
@@ -86,11 +86,17 @@ check "settings: merge.sh does not merge when the settings can't be read" '! sh 
 rm -rf .github
 printf 'involvement:\nbranch:\n' >.agents/settings.yml
 check "settings: an empty section keeps its defaults" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ] && [ "$(sh "$skills/guidelines/settings.sh" branch)" = main ]'
-printf 'unattended:\n  merge-without-review: [docs, typoo]\n' >.agents/settings.yml
-check "settings: an unknown category leaves only the known ones" '[ "$(sh "$skills/guidelines/settings.sh" unattended.merge-without-review 2>/dev/null)" = docs ]'
+printf 'unattended:\n  merge-without-review: [docs]\n  max-lines-unreviewed: 0\n' >.agents/settings.yml
+check "settings: a list and a zero replace their defaults" '[ "$(sh "$skills/guidelines/settings.sh" unattended.merge-without-review)" = docs ] && [ "$(sh "$skills/guidelines/settings.sh" unattended.max-lines-unreviewed)" = 0 ]'
 check "settings: an unknown setting fails" '! sh "$skills/guidelines/settings.sh" nope 2>/dev/null'
-mkdir -p "$tmp/noyq" && ln -sf "$(command -v jq)" "$tmp/noyq/jq"
-check "settings: fails without yq" '! PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" branch 2>/dev/null'
+# A PATH with what the scripts use and jq, but no yq.
+mkdir -p "$tmp/noyq"
+for tool in sh dirname grep sed jq; do ln -sf "$(command -v "$tool")" "$tmp/noyq/$tool"; done
+check "settings: a file with a setting stops without yq, and names it" '! PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" branch 2>"$tmp/settings.err" && grep -q "yq (github.com/mikefarah/yq) is missing" "$tmp/settings.err"'
+cp "$skills/../settings.yml" .agents/settings.yml
+check "settings: the template, all comments, needs no yq" '[ "$(PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ]'
+rm .agents/settings.yml
+check "settings: the defaults need no yq without a file" '[ "$(PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" unattended.max-lines)" = 300 ] && PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" | jq -e ".involvement.merge == \"agent\"" >/dev/null'
 
 # worktree.sh
 repo worktree
@@ -123,6 +129,9 @@ sh "$skills/guidelines/merge.sh" 7 >/dev/null
 check "merge: merges with the merge method once checks pass" 'grep -qx "pr merge 7 --squash --delete-branch" "$tmp/gh.log"'
 stub 'case $1$2 in prchecks) echo "build fail"; case "$*" in *--watch*) exit 1;; esac;; esac'
 check "merge: refuses when a check fails" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+rm -f "$tmp/seen"
+stub 'case $1$2 in prchecks) [ ! -f "$tmp/seen" ] || exit 1; : >"$tmp/seen"; echo "build pending";; esac'
+check "merge: refuses when the checks were there and can no longer be read" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'merge-method: merge\n' >.agents/settings.yml
 stub ''
 for on in 'on:
@@ -134,6 +143,9 @@ for on in 'on:
 done
 printf 'on: [push\n' >.github/workflows/ci.yml
 check "merge: refuses when no check starts and a workflow does not parse" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+rm .agents/settings.yml
+printf 'on:\n  workflow_dispatch:\n' >.github/workflows/ci.yml
+check "merge: refuses when no check starts and yq is not there to read the workflows" '! MERGE_WAIT=0 PATH=$tmp/bin:$tmp/noyq /bin/sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>"$tmp/merge.err" && grep -q "yq (github.com/mikefarah/yq) is missing" "$tmp/merge.err" && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'on:\n  workflow_dispatch:\n  schedule:\n    - cron: "0 6 * * *"\n' >.github/workflows/ci.yml
 MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null
 check "merge: merges a PR when no workflow runs on PRs or pushes" 'grep -qx "pr merge 8 --merge --delete-branch" "$tmp/gh.log"'
@@ -337,46 +349,17 @@ check "audit: a low SEO score fails any other page" '[ "$status" = 1 ] && printf
 rm "$tmp/bin/npx"
 
 # setup.sh
-mkdir -p "$tmp/min" "$tmp/home"
-for tool in grep uname tr mktemp awk cut mkdir mv chmod rm id cat sed head cp jq; do
-  ln -sf "$(command -v "$tool")" "$tmp/min/$tool"
-done
-if command -v sha256sum >/dev/null; then ln -sf "$(command -v sha256sum)" "$tmp/min/sha256sum"; else ln -sf "$(command -v shasum)" "$tmp/min/shasum"; fi
-printf '#!/bin/sh\necho "yq 3.4 (python)"\n' >"$tmp/min/yq-python"
-chmod +x "$tmp/min/yq-python"
-mkdir -p "$tmp/brew"
-cp "$tmp/min/yq-python" "$tmp/brew/yq"
-cat >"$tmp/brew/brew" <<BREW
-#!/bin/sh
-echo "\$*" >>"$tmp/brew.log"
-printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/brew/yq"
-chmod +x "$tmp/brew/yq"
-BREW
+mkdir -p "$tmp/tools" "$tmp/brew"
+for tool in grep jq; do ln -sf "$(command -v "$tool")" "$tmp/tools/$tool"; done
+printf '#!/bin/sh\necho "$*" >>"%s/brew.log"\n' "$tmp" >"$tmp/brew/brew"
 chmod +x "$tmp/brew/brew"
-HOME=$tmp/home PATH=$tmp/brew:$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>/dev/null
-check "setup: installs yq with Homebrew when the yq there is another one" 'grep -qx "install yq" "$tmp/brew.log"'
-printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/release-yq"
-cat >"$tmp/min/curl" <<CURL
-#!/bin/sh
-out=
-url=
-while [ \$# -gt 0 ]; do
-  case \$1 in -o) out=\$2; shift;; -*) ;; *) url=\$1;; esac
-  shift
-done
-case \$out in /*) ;; *) echo "curl stub: -o needs an absolute path, not: \$out" >&2; exit 1;; esac
-case \$url in
-  *checksums_hashes_order) printf 'SHA1\nSHA-256\n' >"\$out";;
-  *checksums) printf 'yq_%s_%s 00 %s\n' "\$(uname -s | tr '[:upper:]' '[:lower:]')" "\$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')" "\$(cat "$tmp/sum")" >"\$out";;
-  *) cp "$tmp/release-yq" "\$out";;
-esac
-CURL
-chmod +x "$tmp/min/curl"
-echo bad >"$tmp/sum"
-check "setup: refuses a yq download that fails its SHA-256" '! HOME=$tmp/home PATH=$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>"$tmp/setup.err" && grep -q "SHA-256" "$tmp/setup.err" && [ ! -e "$tmp/home/.local/bin/yq" ]'
-( sha256sum "$tmp/release-yq" 2>/dev/null || shasum -a 256 "$tmp/release-yq" ) | cut -d' ' -f1 >"$tmp/sum"
-HOME=$tmp/home PATH=$tmp/min /bin/sh "$skills/guidelines/setup.sh" 2>/dev/null
-check "setup: installs a yq download that passes its SHA-256" '[ -x "$tmp/home/.local/bin/yq" ]'
+check "setup: names a missing yq and installs nothing" '! PATH=$tmp/brew:$tmp/tools /bin/sh "$skills/guidelines/setup.sh" 2>"$tmp/setup.err" && grep -q "yq (github.com/mikefarah/yq) is missing" "$tmp/setup.err" && [ ! -e "$tmp/brew.log" ]'
+printf '#!/bin/sh\necho "yq 3.4 (python)"\n' >"$tmp/tools/yq" && chmod +x "$tmp/tools/yq"
+check "setup: the Python yq does not count" '! PATH=$tmp/tools /bin/sh "$skills/guidelines/setup.sh" 2>/dev/null'
+printf '#!/bin/sh\necho "yq (https://github.com/mikefarah/yq/) version v4"\n' >"$tmp/tools/yq"
+check "setup: passes with jq and yq" 'PATH=$tmp/tools /bin/sh "$skills/guidelines/setup.sh"'
+rm "$tmp/tools/jq"
+check "setup: names a missing jq" 'PATH=$tmp/tools /bin/sh "$skills/guidelines/setup.sh" 2>&1 | grep -q "jq is missing"'
 
 # check-skill-refs.sh
 repo refs

@@ -13,6 +13,7 @@
 # and for the release workflow's run, 2 s apart (30).
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
+setup_need jq
 set -e
 base=$(sh "$(dirname "$0")/../guidelines/settings.sh" branch) || exit 1
 

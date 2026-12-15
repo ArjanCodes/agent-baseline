@@ -79,7 +79,8 @@ maintainer's approval of the result it describes. Its PR merges when its
 checks pass, with no category and no size limit. It goes to review when
 `sh .agents/skills/unattended-work/classify.sh` lists a path that always
 goes to review, or when it touches the first item of "Always for
-review", deletes content, data or features, or differs from what the
+review", changes a rule about approvals or merging (in the `project`
+skill too), deletes content, data or features, or differs from what the
 issue describes.
 
 ## How to work
