@@ -56,7 +56,8 @@ pages)
       report=$out/$(printf '%s' "$page" | sed 's|/|_|g; s|\.html$||')-$device.json
       npx -y lighthouse@12 "$url$path" --quiet --chrome-flags="--headless=new" $preset \
         --output=json --output-path="$report" >/dev/null 2>&1 </dev/null
-      line=$(jq -r '[.categories[] | ((.score // 0) * 100 | round)] | @tsv' "$report" 2>/dev/null)
+      line=$(jq -r '.categories | [.performance, .accessibility, ."best-practices", .seo]
+        | if any(. == null) then empty else map((.score // 0) * 100 | round) | @tsv end' "$report" 2>/dev/null)
       if [ "$(printf '%s' "$line" | wc -w)" -ne 4 ]; then
         echo "$path: Lighthouse could not run ($device)"
         status=1

@@ -114,6 +114,18 @@ git clone -q -b main "$dir.git" "$tmp/other" 2>/dev/null
 git -C "$tmp/other" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m merge
 git -C "$dir.git" fetch -q "$tmp/other" main:main
 check "worktree: done after the merge deleted the branches still pulls" 'sh "$skills/guidelines/worktree.sh" done merged 2>/dev/null && [ "$(git log -1 --format=%s)" = merge ] && [ "$(git rev-parse HEAD)" = "$(git -C "$tmp/other" rev-parse HEAD)" ]'
+path=$(sh "$skills/guidelines/worktree.sh" new unmerged)
+git -C "$path" commit -q --allow-empty -m work
+stub ''
+check "worktree: done keeps a branch with commits that are not merged" '! sh "$skills/guidelines/worktree.sh" done unmerged 2>"$tmp/worktree.err" && [ -d "$path" ] && git rev-parse -q --verify unmerged >/dev/null && grep -q "not merged" "$tmp/worktree.err"'
+stub 'case $1$2 in prlist) echo "[{\"headRefOid\":\"0000\"}]";; esac'
+check "worktree: done keeps a branch whose merged PR ended at another commit" '! sh "$skills/guidelines/worktree.sh" done unmerged 2>/dev/null && [ -d "$path" ] && git rev-parse -q --verify unmerged >/dev/null'
+stub "case \$1\$2 in prlist) echo '[{\"headRefOid\":\"$(git -C "$path" rev-parse HEAD)\"}]';; esac"
+check "worktree: done removes a branch that a merged PR ended at, as after a squash" 'sh "$skills/guidelines/worktree.sh" done unmerged >/dev/null 2>&1 && [ ! -d "$path" ] && ! git rev-parse -q --verify unmerged >/dev/null'
+path=$(sh "$skills/guidelines/worktree.sh" new landed)
+git -C "$path" commit -q --allow-empty -m work && git -C "$dir.git" fetch -q "$dir" landed:main
+stub ''
+check "worktree: done removes a branch whose commits are on the base branch" 'sh "$skills/guidelines/worktree.sh" done landed >/dev/null 2>&1 && [ ! -d "$path" ] && ! git rev-parse -q --verify landed >/dev/null'
 git switch -q -c dev && publish_branch dev && git switch -q main
 mkdir -p .agents && printf 'branch: dev\n' >.agents/settings.yml
 path=$(sh "$skills/guidelines/worktree.sh" new fromdev)
@@ -237,6 +249,23 @@ git reset -q --hard HEAD~1
 mkdir -p .agents/skills/guidelines && echo x >.agents/skills/guidelines/SKILL.md && git add . && git commit -qm rule
 check "classify: a merge rule goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
 git reset -q --hard HEAD~1
+for file in openapi-spec.yaml docs/spec/api.md infra/test/main.tf db/load-test.sql; do
+  mkdir -p "$(dirname "$file")" && seq 101 >"$file" && git add . && git commit -qm other
+  check "classify: $file is not a test, and counts" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+  git reset -q --hard HEAD~1
+done
+mkdir -p src/__snapshots__ test spec/models && seq 101 >src/pay.spec.ts && seq 101 >src/__snapshots__/pay.snap &&
+  seq 101 >test/a_test.go && seq 101 >spec/models/user_spec.rb && git add . && git commit -qm tests
+check "classify: test code by name or folder, and snapshots, don't count" 'sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+git reset -q --hard HEAD~1
+for file in .claude/settings.json .agents/skills/site-audit/audit.sh; do
+  mkdir -p "$(dirname "$file")" && echo x >"$file" && git add . && git commit -qm agent
+  check "classify: $file goes to review" '! sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+  git reset -q --hard HEAD~1
+done
+mkdir -p .agents/skills/project && echo x >.agents/skills/project/SKILL.md && git add . && git commit -qm lesson
+check "classify: a line in the project skill may merge" 'sh "$skills/unattended-work/classify.sh" origin/main >/dev/null'
+git reset -q --hard HEAD~1
 echo uncommitted >>small.txt
 check "classify: refuses uncommitted changes" 'sh "$skills/unattended-work/classify.sh" origin/main >/dev/null 2>&1; [ $? = 2 ]'
 git checkout -q small.txt
@@ -350,7 +379,8 @@ case "\$*" in
     score=1; seo=1
     case "\$*" in *blog*) score=0.8;; esac
     case "\$*" in *404*|*private*|*low*) seo=0.5;; esac
-    printf '{"categories":{"performance":{"score":%s,"auditRefs":[{"id":"x"}]},"accessibility":{"score":1,"auditRefs":[]},"best-practices":{"score":1,"auditRefs":[]},"seo":{"score":%s,"auditRefs":[{"id":"is-crawlable"}]}},"audits":{"x":{"id":"x","title":"Slow","score":0.5,"scoreDisplayMode":"numeric"},"is-crawlable":{"id":"is-crawlable","title":"Blocked from indexing","score":0,"scoreDisplayMode":"binary"}}}' "\$score" "\$seo" >"\$out";;
+    case "\$*" in *nocategory*) printf '{"categories":{"performance":{"score":1}}}' >"\$out"; exit 0;; esac
+    printf '{"categories":{"seo":{"score":%s,"auditRefs":[{"id":"is-crawlable"}]},"best-practices":{"score":1,"auditRefs":[]},"performance":{"score":%s,"auditRefs":[{"id":"x"}]},"accessibility":{"score":1,"auditRefs":[]}},"audits":{"x":{"id":"x","title":"Slow","score":0.5,"scoreDisplayMode":"numeric"},"is-crawlable":{"id":"is-crawlable","title":"Blocked from indexing","score":0,"scoreDisplayMode":"binary"}}}' "\$seo" "\$score" >"\$out";;
   *pa11y*) case "\$*" in *blog*) echo "boom" >&2; exit 2;; *) echo "[]";; esac;;
 esac
 NPX
@@ -375,6 +405,9 @@ mkdir -p "$tmp/site3/low" && touch "$tmp/site3/low/index.html"
 out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site3")
 status=$?
 check "audit: a score below the aim is a warning that names the audit, not a failure" '[ "$status" = 0 ] && printf "%s\n" "$out" | grep -q "warning: below the aim" && printf "%s\n" "$out" | grep -q "is-crawlable"'
+mkdir -p "$tmp/site4/nocategory" && touch "$tmp/site4/nocategory/index.html"
+out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site4")
+check "audit: a report without all four scores fails" '[ $? = 1 ] && printf "%s\n" "$out" | grep -q "Lighthouse could not run"'
 rm "$tmp/bin/npx"
 
 # setup.sh

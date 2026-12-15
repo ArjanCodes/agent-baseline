@@ -63,8 +63,9 @@ Whatever the settings say, open the PR, leave it open and report it:
 - `.github/`, the build and deploy configuration the `project` skill
   names, language and runtime versions, and anything about how the
   project builds, releases or deploys;
-- `.agents/settings.yml`, this skill, `AGENTS.md`, and any rule in a skill
-  about approvals, merging, releasing or what agents may do;
+- `.agents/settings.yml`, this skill, `AGENTS.md`, the scripts in the
+  skills, an agent tool's configuration (`.claude/`), and any rule in a
+  skill about approvals, merging, releasing or what agents may do;
 - deleting content, data or features;
 - a choice the issue did not settle, a result that differs from what the
   issue describes, or work that grew past its category;
