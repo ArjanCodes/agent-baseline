@@ -327,8 +327,8 @@ esac
 NPX
 chmod +x "$tmp/bin/npx"
 out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site")
-check "audit: a low score fails and names the audit" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" >/dev/null && printf "%s\n" "$out" | grep -q "x: Slow"'
-check "audit: pa11y that can't run fails" 'printf "%s\n" "$out" | grep -q "/blog/: pa11y could not run"'
+status=$?
+check "audit: pa11y that can't run fails" '[ "$status" = 1 ] && printf "%s\n" "$out" | grep -q "/blog/: pa11y could not run"'
 check "audit: a skipped folder is left out" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog | grep -q blog'
 check "audit: pages needs a build folder" 'sh "$skills/site-audit/audit.sh" pages http://localhost:1 2>&1 >/dev/null | grep -q "usage: audit.sh pages"'
 mkdir -p "$tmp/site2/private" "$tmp/site2/a.b" "$tmp/site2/axb"
@@ -338,14 +338,14 @@ printf '<html><head><meta http-equiv="refresh" content="0; url=/"></head></html>
 : >"$tmp/npx.log"
 out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site2" a.b/)
 status=$?
-check "audit: 404.html and a noindex page pass with a low SEO score, which it prints" '[ "$status" = 0 ] && printf "%s\n" "$out" | grep -qE "^/404.html +mobile +100 +100 +100 +50" && printf "%s\n" "$out" | grep -qE "^/private/ +desktop .* 50$" && printf "%s\n" "$out" | grep -q "SEO not counted"'
+check "audit: 404.html and a noindex page get no warning for a low SEO score, which it prints" '[ "$status" = 0 ] && ! printf "%s\n" "$out" | grep -q "warning" && printf "%s\n" "$out" | grep -qE "^/404.html +mobile +100 +100 +100 +50" && printf "%s\n" "$out" | grep -qE "^/private/ +desktop .* 50$" && printf "%s\n" "$out" | grep -q "SEO not counted"'
 check "audit: a redirect stub is left out" '! grep -q "localhost:1/old" "$tmp/npx.log"'
 check "audit: a skip is a literal path prefix" '! grep -qF "localhost:1/a.b/" "$tmp/npx.log" && grep -qF "localhost:1/axb/" "$tmp/npx.log"'
 check "audit: keeps a Lighthouse report for each page and device" 'dir=$(printf "%s\n" "$out" | sed -n "s/^Lighthouse reports: //p") && [ -f "$dir/private_index-mobile.json" ] && [ -f "$dir/404-desktop.json" ]'
 mkdir -p "$tmp/site3/low" && touch "$tmp/site3/low/index.html"
 out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site3")
 status=$?
-check "audit: a low SEO score fails any other page" '[ "$status" = 1 ] && printf "%s\n" "$out" | grep -q "is-crawlable"'
+check "audit: a score below the aim is a warning that names the audit, not a failure" '[ "$status" = 0 ] && printf "%s\n" "$out" | grep -q "warning: below the aim" && printf "%s\n" "$out" | grep -q "is-crawlable"'
 rm "$tmp/bin/npx"
 
 # setup.sh

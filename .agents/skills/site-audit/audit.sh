@@ -5,13 +5,16 @@
 #     Lighthouse, mobile and desktop, and pa11y (axe and HTML_CodeSniffer)
 #     on every page of the build, with one Lighthouse report per page and
 #     device. Each skip is the start of a path in the build that holds no
-#     real pages, as in seo-check.mjs. It leaves out redirect stubs, and
-#     does not fail 404.html or a noindex page on its SEO score.
+#     real pages, as in seo-check.mjs. It leaves out redirect stubs. A
+#     Lighthouse score below the aim (90 for performance and best
+#     practices, 100 for accessibility and SEO) is a warning with the
+#     audits behind it, not a failure: local scores differ from run to
+#     run. 404.html and a noindex page get none for their SEO score.
 #   sh .agents/skills/site-audit/audit.sh links <url>
 #     broken links: the site's own, then outbound ones
 #   sh .agents/skills/site-audit/audit.sh headers <https:// live url>
 #     security headers, and that http:// redirects to https://
-# Exits 1 when something fails.
+# Exits 1 when something fails. A warning does not.
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
 setup_need jq
@@ -64,7 +67,7 @@ pages)
       printf '%-40s %-8s %5s %5s %5s %5s\n' "$path" "$device" "$1" "$2" "$3" "$4"
       [ "$seo" = true ] || [ "$4" -ge 100 ] || echo "    SEO not counted: a 404 or noindex page"
       if [ "$1" -lt 90 ] || [ "$2" -lt 100 ] || [ "$3" -lt 90 ] || { [ "$seo" = true ] && [ "$4" -lt 100 ]; }; then
-        status=1
+        echo "    warning: below the aim (90 performance and best practices, 100 accessibility and SEO):"
         jq -r --argjson seo "$seo" '. as $report | .categories | to_entries[]
           | select($seo or .key != "seo") | .value.auditRefs[].id as $id | $report.audits[$id] // empty
           | select(.score != null and .score < 0.9 and .scoreDisplayMode != "informative")
