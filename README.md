@@ -92,6 +92,7 @@ The scripts stop when the file is not valid YAML, or holds a setting or a value 
 ### What no setting changes
 
 - These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for. The one way rules reach your repo unreviewed is the shared skills' own update with `skills.updates: merge`, which you then review in the baseline.
+- A PR merges only once its checks pass. When no check starts, the agent merges it only if no workflow runs on PRs or on pushes to the PR's branch. So let your CI run on every PR: a workflow that a `paths` or `branches` filter skips reports nothing, and that PR waits for you to merge it by hand. To skip work for some paths, let the workflow start and skip its jobs: a skipped job reports, and counts as passed.
 - A release happens only when you ask for one.
 - The settings file is yours: an agent changes it only when you ask.
 

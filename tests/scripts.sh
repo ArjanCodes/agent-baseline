@@ -133,14 +133,43 @@ rm -f "$tmp/seen"
 stub 'case $1$2 in prchecks) [ ! -f "$tmp/seen" ] || exit 1; : >"$tmp/seen"; echo "build pending";; esac'
 check "merge: refuses when the checks were there and can no longer be read" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'merge-method: merge\n' >.agents/settings.yml
-stub ''
+topic_pr='case $1$2 in prview) echo "{\"headRefName\":\"topic\"}";; esac'
+stub "$topic_pr"
 for on in 'on:
   pull_request:' 'on: [push, pull_request]' 'on: pull_request_target' 'on: push' 'on:
   push:
-    branches: [main]'; do
+    branches: [main, topic]' 'on:
+  push:
+    branches: ["feature/**", main]' 'on:
+  push:
+    branches-ignore: [main]' 'on:
+  push:
+    paths: ["src/**"]' 'on:
+  push:
+    branches: [2]' 'on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["src/**"]'; do
   printf '%s\n' "$on" >.github/workflows/ci.yml
-  check "merge: refuses when no check starts but a workflow runs on PRs or pushes ($(printf '%s\n' "$on" | tr '\n' ' '))" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
+  check "merge: refuses when no check starts but a workflow runs on PRs or on pushes to the PR's branch ($(printf '%s\n' "$on" | tr '\n' ' '))" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>"$tmp/merge.err" && ! grep -q "pr merge" "$tmp/gh.log"'
 done
+check "merge: says that a filter may have skipped the PR, and who merges it then" 'grep -q "filter" "$tmp/merge.err" && grep -q "maintainer" "$tmp/merge.err"'
+for on in 'on:
+  push:
+    branches: [main]' 'on:
+  push:
+    branches: main' 'on:
+  push:
+    tags: ["v*"]'; do
+  printf '%s\n' "$on" >.github/workflows/ci.yml
+  stub "$topic_pr"
+  MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1
+  check "merge: merges when the push trigger can't apply to the PR's branch ($(printf '%s\n' "$on" | tr '\n' ' '))" 'grep -qx "pr merge 8 --merge --delete-branch" "$tmp/gh.log"'
+done
+stub ''
+printf 'on:\n  push:\n    branches: [main]\n' >.github/workflows/ci.yml
+check "merge: refuses when no check starts and the PR's branch is unknown" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'on: [push\n' >.github/workflows/ci.yml
 check "merge: refuses when no check starts and a workflow does not parse" '! MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 rm .agents/settings.yml
