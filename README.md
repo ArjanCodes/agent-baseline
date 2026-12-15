@@ -14,7 +14,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | --- | --- |
 | `AGENTS.md` | Points any agent at the skills. |
 | `.agents/skills/guidelines` | How the work goes: a worktree per job, existing dependencies first, issues, merging, writing down lessons and gotchas. |
-| `.agents/skills/housekeeping` | Eight questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
+| `.agents/skills/housekeeping` | The questions to ask of every change before it's done, and a weekly full pass that changes nothing and files issues for what needs fixing. |
 | `.agents/skills/ui-consistency` | The questions for a change to what people see: shared controls, theme colours, the same sizes, states and wording. |
 | `.agents/skills/architecture` | Writing and updating `docs/architecture.md` (text and Mermaid diagrams, from the code), and reviewing the design for improvements. |
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
@@ -23,11 +23,11 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
-| `.github/workflows/check.yml` | Checks the skills on every PR to the baseline itself. Not for copying: your repo has its own CI. |
+| `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 
-The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`.
+The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git`, `gh` and `jq`, and [`yq`](https://github.com/mikefarah/yq) once `.agents/settings.yml` holds a setting. The `site-audit` and `architecture` scripts also use `npx` and `node` (Node.js), and `site-audit` uses `curl`. The scripts install nothing: one that lacks a tool stops and names it, and `sh .agents/skills/guidelines/setup.sh` says whether `jq` and `yq` are there.
 
 Two files exist only for tools that look in their own place: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` imports `AGENTS.md`. Delete them if you don't need them, or add the same for your tool.
 
@@ -55,7 +55,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 3. How a release is made, or drop the `release` skill. To drop a skill, delete its folder and name it under `skills.ignore` in `.agents/settings.yml`, so an update doesn't bring it back.
 4. Under "Architecture", where the project's parts live and the flows that matter most, or delete the section and let the agent find them.
 5. The "Website" section if the project is a website. If it isn't, delete that section and drop the `site-audit` skill. If it has no UI, drop the `ui-consistency` skill.
-6. Under "Unattended work", what may merge without review and what always waits for you, against the two lists in `unattended-work`. Create the labels it and housekeeping use with `gh label create automerge`, `gh label create too-big` and `gh label create housekeeping`, and the `chore` label the guidelines use with `gh label create chore`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also drop the `unattended-work` skill.
+6. Under "Unattended work", what may merge without review and what always waits for you, against the categories in `.agents/skills/unattended-work/references/categories.md` and "Always for review" in `unattended-work`. Create the labels the skills use with `sh .agents/skills/guidelines/labels.sh`. If every PR should wait for you, delete the section: nightly runs still open PRs, but merge none. If you want no unattended runs at all, also drop the `unattended-work` skill.
 7. Go through `.agents/settings.yml` and change what you'd like to be different ([Settings](#settings)): whether you see a plan first, where you review the work, who merges, and what may merge without review.
 8. Schedule the housekeeping full pass once a week at night, before the nightly unattended run. It only reads and files issues, so it needs no right to push. Its summary is where security problems go, so send it somewhere you read.
 9. Set up the workflow that keeps the shared skills up to date ([below](#keep-the-skills-up-to-date)). This is recommended: without it, the copies never get the baseline's improvements.
@@ -63,7 +63,27 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 
 ## Settings
 
-`.agents/settings.yml` holds your choices about the skills. No line has to be there: the file starts out as comments that show the defaults, and you take the `# ` off a line to change it. The agent reads it before any work.
+`.agents/settings.yml` holds your choices about the skills. It starts as comments that show each setting and its default; take the `# ` off a line to change it. `sh .agents/skills/guidelines/settings.sh` prints the settings in effect.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `skills.baseline` | `owner/repo` of the baseline | `ArjanCodes/agent-baseline` |
+| `skills.ref` | a branch, tag or commit | `main` |
+| `skills.use` | `all`, or a list of skills | `all` |
+| `skills.ignore` | a list of skills | `[]` |
+| `skills.updates` | `review`, `merge` | `review` |
+| `branch` | a branch | `main` |
+| `merge-method` | `merge`, `squash`, `rebase` | `merge` |
+| `involvement.plan` | `never`, `larger`, `always` | `never` |
+| `involvement.review` | `on-pr`, `before-pr`, `all-but-low-risk` | `on-pr` |
+| `involvement.merge` | `agent`, `maintainer` | `agent` |
+| `unattended.merge-without-review` | `all`, `none`, or a list of categories | `[dependencies, typos, links, accessibility, bug-fixes, tests, lessons, reverts]` |
+| `unattended.prs-per-run` | a whole number | `5` |
+| `unattended.review-queue` | a whole number | `5` |
+| `unattended.max-lines` | a whole number | `300` |
+| `unattended.max-lines-unreviewed` | a whole number | `100` |
+
+The scripts stop when the file is not valid YAML, or holds a setting or a value they don't know: a default could allow more than you meant.
 
 ### Which skills
 
@@ -81,7 +101,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 
 ### What merges without review
 
-`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: all-but-low-risk`. The `unattended-work` skill says exactly what each one covers.
+`unattended.merge-without-review` lists the kinds of work that merge once CI passes without you looking: in unattended runs, and in your own sessions with `review: all-but-low-risk`. `.agents/skills/unattended-work/references/categories.md` says exactly what each one covers.
 
 - **On by default:** `dependencies` (patch and minor updates), `typos`, `links` (broken ones), `accessibility` (fixes that don't change the look), `bug-fixes` (small, with a test), `tests` (also lint and type errors), `lessons` (gotchas added to your own skills) and `reverts`.
 - **Off unless you name them, nothing visible changes:** `docs`, `seo`, `new-tests`, `unused-code`, `refactors` and `performance`.
@@ -94,6 +114,7 @@ Four numbers set how much one unattended run takes on: `prs-per-run` (5), `revie
 ### What no setting changes
 
 - These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for. The one way rules reach your repo unreviewed is the shared skills' own update with `skills.updates: merge`, which you then review in the baseline.
+- A PR merges only once its checks pass. When no check starts, the agent merges it only if no workflow runs on PRs or on pushes to the PR's branch. So let your CI run on every PR: a workflow that a `paths` or `branches` filter skips reports nothing, and that PR waits for you to merge it by hand. To skip work for some paths, let the workflow start and skip its jobs: a skipped job reports, and counts as passed.
 - A release happens only when you ask for one.
 - The settings file is yours: an agent changes it only when you ask.
 
