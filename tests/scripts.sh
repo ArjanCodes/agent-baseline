@@ -389,6 +389,11 @@ out=$(sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site")
 status=$?
 check "audit: pa11y that can't run fails" '[ "$status" = 1 ] && printf "%s\n" "$out" | grep -q "/blog/: pa11y could not run"'
 check "audit: a skipped folder is left out" '! sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog | grep -q blog'
+check "audit: pa11y waits 1000 ms by default" 'grep "pa11y" "$tmp/npx.log" | grep -q -- "--wait 1000 "'
+: >"$tmp/npx.log"
+PA11Y_WAIT=2500 sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" blog >/dev/null
+check "audit: PA11Y_WAIT sets pa11y's wait" 'grep "pa11y" "$tmp/npx.log" | grep -q -- "--wait 2500 "'
+check "audit: PA11Y_WAIT that is not a number stops it" 'PA11Y_WAIT=2s sh "$skills/site-audit/audit.sh" pages http://localhost:1 "$tmp/site" >/dev/null 2>"$tmp/audit.err"; [ $? = 2 ] && grep -q PA11Y_WAIT "$tmp/audit.err"'
 check "audit: pages needs a build folder" 'sh "$skills/site-audit/audit.sh" pages http://localhost:1 2>&1 >/dev/null | grep -q "usage: audit.sh pages"'
 mkdir -p "$tmp/site2/private" "$tmp/site2/a.b" "$tmp/site2/axb"
 touch "$tmp/site2/index.html" "$tmp/site2/404.html" "$tmp/site2/a.b/index.html" "$tmp/site2/axb/index.html"

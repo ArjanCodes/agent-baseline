@@ -10,6 +10,8 @@
 #     practices, 100 for accessibility and SEO) is a warning with the
 #     audits behind it, not a failure: local scores differ from run to
 #     run. 404.html and a noindex page get none for their SEO score.
+#     pa11y waits PA11Y_WAIT milliseconds (1000) after a page loads, for a
+#     site whose animations would still be running.
 #   sh .agents/skills/site-audit/audit.sh links <url>
 #     broken links: the site's own, then outbound ones
 #   sh .agents/skills/site-audit/audit.sh headers <https:// live url>
@@ -29,6 +31,8 @@ pages)
   build=$3
   shift 3
   [ -d "$build" ] || { echo "No build in $build: build the site first." >&2; exit 2; }
+  wait=${PA11Y_WAIT:-1000}
+  case $wait in '' | *[!0-9]*) echo "PA11Y_WAIT is not a number of milliseconds: $wait" >&2; exit 2 ;; esac
   out=$(mktemp -d)
   chrome=${PUPPETEER_EXECUTABLE_PATH:-}
   [ -n "$chrome" ] || [ ! -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] ||
@@ -75,7 +79,7 @@ pages)
           | "    \(.id): \(.title)"' "$report" | sort -u
       fi
     done
-    if ! npx -y pa11y@9 --runner axe --runner htmlcs --wait 1000 --reporter json \
+    if ! npx -y pa11y@9 --runner axe --runner htmlcs --wait "$wait" --reporter json \
       "$url$path" >"$out/pa11y.json" 2>"$out/pa11y.log" </dev/null &&
       ! jq -e 'type == "array"' "$out/pa11y.json" >/dev/null 2>&1; then
       echo "$path: pa11y could not run: $(tail -n 1 "$out/pa11y.log")"
