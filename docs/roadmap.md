@@ -23,8 +23,7 @@ How things work is in the [README](../README.md).
 ## 3. Code metrics
 
 - [x] **A first report, `hotspots`** (#35).
-- [ ] **Change coupling.** (#38) The pairs of files that change in the
-      same commits.
+- [x] **Change coupling, `coupling`** (#41).
 - [ ] **Indentation depth.** (#39) How deep each file is indented: a
       rough signal for complexity that needs no parser.
 - [ ] **Source that changes without tests.** (#40) The source files that
