@@ -2,4 +2,5 @@
 
 mod coupling;
 mod hotspots;
+mod indentation;
 mod repo;
