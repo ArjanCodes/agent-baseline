@@ -2,5 +2,7 @@
 
 mod coupling;
 mod hotspots;
+mod ignore;
 mod indentation;
 mod repo;
+mod without_tests;

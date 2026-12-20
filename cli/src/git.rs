@@ -2,12 +2,29 @@
 //! the current folder, and each `paths` argument is a list of pathspecs
 //! that limits the result (none: everything below the current folder).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::process::Command;
 
 /// The files git tracks.
 pub fn tracked_files(paths: &[String]) -> Result<Vec<String>, String> {
     let mut args = vec!["ls-files", "-z", "--"];
+    args.extend(paths.iter().map(String::as_str));
+    Ok(names(&git(&args)?).map(str::to_owned).collect())
+}
+
+/// The tracked files that a file with this name tells to skip. It works
+/// as a `.gitignore` does: it can be in any folder, and its patterns hold
+/// for that folder and below.
+pub fn ignored_files(ignore_file: &str, paths: &[String]) -> Result<Vec<String>, String> {
+    let ignore_file = format!("--exclude-per-directory={ignore_file}");
+    let mut args = vec![
+        "ls-files",
+        "--cached",
+        "--ignored",
+        &ignore_file,
+        "-z",
+        "--",
+    ];
     args.extend(paths.iter().map(String::as_str));
     Ok(names(&git(&args)?).map(str::to_owned).collect())
 }
@@ -34,6 +51,12 @@ pub fn commit_sizes(since: &str) -> Result<HashMap<String, usize>, String> {
         .into_iter()
         .map(|commit| (commit.hash, commit.files.len()))
         .collect())
+}
+
+/// The hashes of the commits since `since` that changed a file in `paths`.
+pub fn commits_that_changed(since: &str, paths: &[String]) -> Result<HashSet<String>, String> {
+    let commits = log(since, &[], paths)?;
+    Ok(commits.into_iter().map(|commit| commit.hash).collect())
 }
 
 /// How many commits since `since` changed each file.

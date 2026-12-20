@@ -85,14 +85,20 @@ impl Repo {
     pub fn run(&self, args: &[&str]) -> Output {
         run(&self.0, args)
     }
+
+    /// Runs the binary in a folder of the repository.
+    pub fn run_in(&self, folder: &str, args: &[&str]) -> Output {
+        run(&self.0.join(folder), args)
+    }
 }
 
 pub fn run(folder: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_code-metrics"))
         .args(args)
         .current_dir(folder)
-        // The folder is inside this repository: git must not look above it.
-        .env("GIT_CEILING_DIRECTORIES", folder.parent().unwrap())
+        // The folders are inside this repository: git must not look above
+        // them.
+        .env("GIT_CEILING_DIRECTORIES", env!("CARGO_TARGET_TMPDIR"))
         .output()
         .unwrap()
 }

@@ -25,8 +25,7 @@ How things work is in the [README](../README.md).
 - [x] **A first report, `hotspots`** (#35).
 - [x] **Change coupling, `coupling`** (#41).
 - [x] **Indentation depth, `indentation`** (#42).
-- [ ] **Source that changes without tests.** (#40) The source files that
-      often change in commits where no test file changes.
+- [x] **Source that changes without tests, `without-tests`** (#43).
 - [ ] **Ready-made binaries.** (#33) Running the tool needs no Rust: a
       release per platform, and `npx` for a pinned version.
 - [ ] **The skill.** (#34) An optional skill tells an agent when to run
