@@ -1,5 +1,7 @@
 //! The command line: one subcommand per report.
 
+mod coupling;
+mod files;
 mod git;
 mod hotspots;
 
@@ -21,11 +23,14 @@ struct Cli {
 enum Command {
     /// Lists the files that are long and change often
     Hotspots(hotspots::Args),
+    /// Lists the pairs of files that change in the same commits
+    Coupling(coupling::Args),
 }
 
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
         Command::Hotspots(args) => hotspots::run(&args),
+        Command::Coupling(args) => coupling::run(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

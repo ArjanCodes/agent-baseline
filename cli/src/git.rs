@@ -12,11 +12,42 @@ pub fn tracked_files(paths: &[String]) -> Result<Vec<String>, String> {
     Ok(names(&git(&args)?).map(str::to_owned).collect())
 }
 
-/// How many commits since `since` changed each file. Merge commits don't
-/// count: the commits they merge do. A file counts under the name it had
-/// in the commit, so the commits before a rename are not added to the new
-/// name.
+/// A commit, with the files it changed.
+pub struct Commit {
+    pub hash: String,
+    pub files: Vec<String>,
+}
+
+/// The commits since `since`, each with the files it changed in `paths`.
+/// Merge commits are left out: the commits they merge are in. A file has
+/// the name it had in the commit, so the commits before a rename don't
+/// name the file as it is called now.
+pub fn commits(since: &str, paths: &[String]) -> Result<Vec<Commit>, String> {
+    log(since, &["--relative"], paths)
+}
+
+/// How many files each commit since `since` changed in the whole
+/// repository, by its hash.
+pub fn commit_sizes(since: &str) -> Result<HashMap<String, usize>, String> {
+    let commits = log(since, &[], &[])?;
+    Ok(commits
+        .into_iter()
+        .map(|commit| (commit.hash, commit.files.len()))
+        .collect())
+}
+
+/// How many commits since `since` changed each file.
 pub fn commits_per_file(since: &str, paths: &[String]) -> Result<HashMap<String, u64>, String> {
+    let mut count = HashMap::new();
+    for commit in commits(since, paths)? {
+        for file in commit.files {
+            *count.entry(file).or_insert(0) += 1;
+        }
+    }
+    Ok(count)
+}
+
+fn log(since: &str, options: &[&str], paths: &[String]) -> Result<Vec<Commit>, String> {
     let since = format!("--since={since}");
     let mut args = vec![
         "log",
@@ -24,16 +55,31 @@ pub fn commits_per_file(since: &str, paths: &[String]) -> Result<HashMap<String,
         "--no-merges",
         // A user's log.showSignature would add lines that are not names.
         "--no-show-signature",
-        "--format=",
+        // An empty name, which no file has, comes before each hash.
+        "--format=%x00%H",
         "--name-only",
-        "--relative",
         "-z",
-        "--",
     ];
+    args.extend(options);
+    args.push("--");
     args.extend(paths.iter().map(String::as_str));
-    let mut commits = HashMap::new();
-    for name in names(&git(&args)?) {
-        *commits.entry(name.to_owned()).or_insert(0) += 1;
+    let output = git(&args)?;
+    let mut commits: Vec<Commit> = Vec::new();
+    let mut names = output.split('\0');
+    while let Some(name) = names.next() {
+        if name.is_empty() {
+            if let Some(hash) = names.next() {
+                commits.push(Commit {
+                    hash: hash.to_owned(),
+                    files: Vec::new(),
+                });
+            }
+        } else if let Some(commit) = commits.last_mut() {
+            // git puts a newline between the hash and the first file.
+            let first = commit.files.is_empty();
+            let name = name.strip_prefix('\n').filter(|_| first).unwrap_or(name);
+            commit.files.push(name.to_owned());
+        }
     }
     Ok(commits)
 }

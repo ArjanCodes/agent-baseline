@@ -2,10 +2,8 @@
 //! nobody touches costs little, and so does a short one that changes every
 //! day. Where both meet, tidying pays most.
 
-use crate::git;
+use crate::{files, git};
 use serde::Serialize;
-use std::fs;
-use std::path::Path;
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -34,24 +32,6 @@ struct Hotspot {
     score: u64,
 }
 
-/// Lockfiles are long and change often, but nobody writes or reads them.
-const LOCKFILES: [&str; 14] = [
-    "Cargo.lock",
-    "Gemfile.lock",
-    "Pipfile.lock",
-    "bun.lock",
-    "bun.lockb",
-    "composer.lock",
-    "flake.lock",
-    "go.sum",
-    "npm-shrinkwrap.json",
-    "package-lock.json",
-    "pnpm-lock.yaml",
-    "poetry.lock",
-    "uv.lock",
-    "yarn.lock",
-];
-
 pub fn run(args: &Args) -> Result<(), String> {
     let mut hotspots = find(&args.since, &args.paths)?;
     hotspots.truncate(args.top);
@@ -72,12 +52,11 @@ pub fn run(args: &Args) -> Result<(), String> {
 /// Every hotspot, worst first.
 fn find(since: &str, paths: &[String]) -> Result<Vec<Hotspot>, String> {
     let commits = git::commits_per_file(since, paths)?;
-    let mut hotspots: Vec<Hotspot> = git::tracked_files(paths)?
+    let mut hotspots: Vec<Hotspot> = files::tracked(paths)?
         .into_iter()
-        .filter(|path| !is_lockfile(path))
         .filter_map(|path| {
             let commits = *commits.get(&path)?;
-            let lines = count_lines(Path::new(&path))?;
+            let lines = count_lines(&files::read_text(&path)?);
             let score = commits * lines;
             (score > 0).then_some(Hotspot {
                 path,
@@ -91,23 +70,8 @@ fn find(since: &str, paths: &[String]) -> Result<Vec<Hotspot>, String> {
     Ok(hotspots)
 }
 
-fn is_lockfile(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    LOCKFILES.contains(&name)
-}
-
-/// The lines of a text file. None for anything else: a binary file (one
-/// with a NUL in its first 8000 bytes, as git decides it), a symlink, a
-/// submodule, or a tracked file that is gone from the folder.
-fn count_lines(path: &Path) -> Option<u64> {
-    if !fs::symlink_metadata(path).ok()?.is_file() {
-        return None;
-    }
-    let bytes = fs::read(path).ok()?;
-    if bytes.iter().take(8000).any(|&byte| byte == 0) {
-        return None;
-    }
-    let newlines = bytes.iter().filter(|&&byte| byte == b'\n').count() as u64;
-    let unfinished_line = bytes.last().is_some_and(|&last| last != b'\n');
-    Some(newlines + u64::from(unfinished_line))
+fn count_lines(text: &[u8]) -> u64 {
+    let newlines = text.iter().filter(|&&byte| byte == b'\n').count() as u64;
+    let unfinished_line = text.last().is_some_and(|&last| last != b'\n');
+    newlines + u64::from(unfinished_line)
 }
