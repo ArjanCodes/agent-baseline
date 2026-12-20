@@ -24,8 +24,7 @@ How things work is in the [README](../README.md).
 
 - [x] **A first report, `hotspots`** (#35).
 - [x] **Change coupling, `coupling`** (#41).
-- [ ] **Indentation depth.** (#39) How deep each file is indented: a
-      rough signal for complexity that needs no parser.
+- [x] **Indentation depth, `indentation`** (#42).
 - [ ] **Source that changes without tests.** (#40) The source files that
       often change in commits where no test file changes.
 - [ ] **Ready-made binaries.** (#33) Running the tool needs no Rust: a
