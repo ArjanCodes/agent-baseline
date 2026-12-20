@@ -47,6 +47,22 @@ No report lists lockfiles or binary files.
 
 `code-metrics help <command>` shows a command's options.
 
+## Skip files
+
+A project names the files no report should list in a file called
+`.code-metricsignore`: a roadmap that changes in every PR, generated
+code, stylesheets. It works as a `.gitignore` does. It holds one pattern
+per line, and it can be in the root of the repository or in any folder,
+for that folder and below.
+
+```gitignore
+# .code-metricsignore
+docs/roadmap.md
+generated/
+*.css
+!src/theme.css
+```
+
 ## Develop
 
 It needs Rust (`cargo`, with `rustfmt` and `clippy`) and `git`.
@@ -58,7 +74,8 @@ bash ../bin/check-cli.sh     # format, lint and tests: what CI runs
 
 - `src/main.rs` is the command line: one subcommand per report.
 - `src/git.rs` reads the repository through the `git` program.
-- `src/files.rs` says which files the reports leave out.
+- `src/files.rs` says which files the reports leave out, and reads the
+  project's `.code-metricsignore`.
 - Each report has its own file, as `src/hotspots.rs`, with its options
   and its `run`.
 - `tests/reports/` runs the binary against throwaway repositories. Its
@@ -89,3 +106,6 @@ file in `tests/reports/` and a row in the table above.
   file, not the test of that file. It doesn't see a test inside a source
   file, such as a `mod tests` in Rust, and it never lists a script
   without an extension.
+- A file in `.code-metricsignore` is not listed, but it still counts
+  where a report looks at a whole commit: towards the size of a commit
+  in `coupling`, and as a test in `without-tests`.

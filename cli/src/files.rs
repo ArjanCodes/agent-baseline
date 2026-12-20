@@ -1,6 +1,7 @@
 //! Which files the reports look at: the text files that people write.
 
 use crate::git;
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -22,10 +23,17 @@ const LOCKFILES: [&str; 14] = [
     "yarn.lock",
 ];
 
-/// The files git tracks, without the lockfiles.
+/// Where a project names the files of its own that the reports skip.
+const IGNORE_FILE: &str = ".code-metricsignore";
+
+/// The files git tracks, without the lockfiles and the files the project
+/// tells to skip.
 pub fn tracked(paths: &[String]) -> Result<Vec<String>, String> {
+    let ignored: HashSet<String> = git::ignored_files(IGNORE_FILE, paths)?
+        .into_iter()
+        .collect();
     let mut files = git::tracked_files(paths)?;
-    files.retain(|path| !is_lockfile(path));
+    files.retain(|path| !is_lockfile(path) && !ignored.contains(path));
     Ok(files)
 }
 

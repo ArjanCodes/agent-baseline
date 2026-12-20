@@ -12,6 +12,23 @@ pub fn tracked_files(paths: &[String]) -> Result<Vec<String>, String> {
     Ok(names(&git(&args)?).map(str::to_owned).collect())
 }
 
+/// The tracked files that a file with this name tells to skip. It works
+/// as a `.gitignore` does: it can be in any folder, and its patterns hold
+/// for that folder and below.
+pub fn ignored_files(ignore_file: &str, paths: &[String]) -> Result<Vec<String>, String> {
+    let ignore_file = format!("--exclude-per-directory={ignore_file}");
+    let mut args = vec![
+        "ls-files",
+        "--cached",
+        "--ignored",
+        &ignore_file,
+        "-z",
+        "--",
+    ];
+    args.extend(paths.iter().map(String::as_str));
+    Ok(names(&git(&args)?).map(str::to_owned).collect())
+}
+
 /// A commit, with the files it changed.
 pub struct Commit {
     pub hash: String,
