@@ -4,3 +4,4 @@ mod coupling;
 mod hotspots;
 mod indentation;
 mod repo;
+mod without_tests;

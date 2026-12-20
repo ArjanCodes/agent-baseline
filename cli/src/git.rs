@@ -2,7 +2,7 @@
 //! the current folder, and each `paths` argument is a list of pathspecs
 //! that limits the result (none: everything below the current folder).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::process::Command;
 
 /// The files git tracks.
@@ -34,6 +34,12 @@ pub fn commit_sizes(since: &str) -> Result<HashMap<String, usize>, String> {
         .into_iter()
         .map(|commit| (commit.hash, commit.files.len()))
         .collect())
+}
+
+/// The hashes of the commits since `since` that changed a file in `paths`.
+pub fn commits_that_changed(since: &str, paths: &[String]) -> Result<HashSet<String>, String> {
+    let commits = log(since, &[], paths)?;
+    Ok(commits.into_iter().map(|commit| commit.hash).collect())
 }
 
 /// How many commits since `since` changed each file.

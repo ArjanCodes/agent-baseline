@@ -18,6 +18,8 @@ code-metrics hotspots --top 5 src     # the 5 worst under src/
 code-metrics hotspots --since "3 months ago" --json
 code-metrics coupling                 # the 20 pairs that change together most
 code-metrics indentation src          # the 20 deepest files under src/
+code-metrics without-tests            # the 20 files that most often change without a test
+code-metrics without-tests --tests 'checks/' --tests '*Check.java'
 ```
 
 | Command | What it lists |
@@ -25,8 +27,23 @@ code-metrics indentation src          # the 20 deepest files under src/
 | `hotspots` | The files that are long and change often: commits since `--since` × lines. |
 | `coupling` | The pairs of files that change in the same commits: how many commits since `--since` changed both, and for each file how many changed it without the other. A pair needs 3 shared commits (`--min-shared`). A commit that changed more than 30 files (`--max-files`) is left out: a rename or a reformat says nothing about which files belong together. |
 | `indentation` | The files with the deepest indentation, a rough signal for complexity in any language: the deepest line and the average over the lines with code, in spaces. A tab counts as 4 spaces. |
+| `without-tests` | The source files that change in commits where no test file changes: how many commits since `--since` changed the file and no test, next to all the commits that changed it. |
 
 No report lists lockfiles or binary files.
+
+`without-tests` tells a test from source by its path:
+
+- **A test** is a file in a folder `tests/`, `test/`, `__tests__/` or
+  `spec/`, at any depth, or a file named `test_*`, `*_test.*`,
+  `*.test.*` or `*.spec.*`. A project that names its tests another way
+  gives its own patterns with `--tests`, once per pattern. They are git
+  pathspecs, and they come in place of these names.
+- **Source** is every other file with an extension, but for
+  documentation (`.md`, `.rst`, `.txt`, `.adoc`), configuration and data
+  (`.json`, `.yaml`, `.toml`, `.ini`, `.xml`, `.csv`, `.svg` and the
+  like: `NOT_SOURCE` in `src/without_tests.rs` has the list). A file
+  without an extension (`Makefile`, `LICENSE`) or with a dot in front
+  (`.gitignore`) is configuration.
 
 `code-metrics help <command>` shows a command's options.
 
@@ -68,3 +85,7 @@ file in `tests/reports/` and a row in the table above.
   bracket count as deep as they stand.
 - `indentation` compares files of one style. A file indented by 2
   spaces reads half as deep as one indented by 4 spaces or by tabs.
+- `without-tests` counts a commit as tested when it changes any test
+  file, not the test of that file. It doesn't see a test inside a source
+  file, such as a `mod tests` in Rust, and it never lists a script
+  without an extension.

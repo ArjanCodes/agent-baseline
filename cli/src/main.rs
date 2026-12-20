@@ -5,6 +5,7 @@ mod files;
 mod git;
 mod hotspots;
 mod indentation;
+mod without_tests;
 
 use clap::{Parser, Subcommand};
 use std::process::ExitCode;
@@ -28,6 +29,8 @@ enum Command {
     Coupling(coupling::Args),
     /// Lists the files with the deepest indentation
     Indentation(indentation::Args),
+    /// Lists the source files that change in commits where no test changes
+    WithoutTests(without_tests::Args),
 }
 
 fn main() -> ExitCode {
@@ -35,6 +38,7 @@ fn main() -> ExitCode {
         Command::Hotspots(args) => hotspots::run(&args),
         Command::Coupling(args) => coupling::run(&args),
         Command::Indentation(args) => indentation::run(&args),
+        Command::WithoutTests(args) => without_tests::run(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
