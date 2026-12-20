@@ -17,12 +17,14 @@ code-metrics hotspots                 # the 20 worst files of the last year
 code-metrics hotspots --top 5 src     # the 5 worst under src/
 code-metrics hotspots --since "3 months ago" --json
 code-metrics coupling                 # the 20 pairs that most belong together
+code-metrics indentation src          # the 20 deepest files under src/
 ```
 
 | Command | What it lists |
 | --- | --- |
 | `hotspots` | The files that are long and change often: commits since `--since` × lines. |
 | `coupling` | The pairs of files that change in the same commits: how many commits since `--since` changed both, and for each file how many changed it without the other. The score is the shared commits × the share of the pair's commits that changed both, so a file that changes in almost every commit doesn't lead the list with every other file. A pair needs 3 shared commits (`--min-shared`). A commit that changed more than 30 files (`--max-files`) is left out: a rename or a reformat says nothing about which files belong together. |
+| `indentation` | The files with the deepest indentation, a rough signal for complexity in any language: the deepest line and the average over the lines with code, in spaces. A tab counts as 4 spaces. |
 
 No report lists lockfiles or binary files.
 
@@ -60,3 +62,9 @@ file in `tests/reports/` and a row in the table above.
   together.
 - `coupling` lists only files that exist now, and counts a commit's
   files in the whole repository, also when it looks at one folder.
+- `indentation` knows no language. A comment counts as a line with
+  code, and so does text: a nested list in Markdown or a nested key in
+  YAML is as deep as a nested loop. Arguments lined up under an opening
+  bracket count as deep as they stand.
+- `indentation` compares files of one style. A file indented by 2
+  spaces reads half as deep as one indented by 4 spaces or by tabs.

@@ -4,6 +4,7 @@ mod coupling;
 mod files;
 mod git;
 mod hotspots;
+mod indentation;
 
 use clap::{Parser, Subcommand};
 use std::process::ExitCode;
@@ -25,12 +26,15 @@ enum Command {
     Hotspots(hotspots::Args),
     /// Lists the pairs of files that change in the same commits
     Coupling(coupling::Args),
+    /// Lists the files with the deepest indentation
+    Indentation(indentation::Args),
 }
 
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
         Command::Hotspots(args) => hotspots::run(&args),
         Command::Coupling(args) => coupling::run(&args),
+        Command::Indentation(args) => indentation::run(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

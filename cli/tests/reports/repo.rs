@@ -55,13 +55,18 @@ impl Repo {
 
     /// Commits a file with this many lines, once per date.
     pub fn commit(&self, path: &str, lines: usize, dates: &[&str]) {
+        for (index, date) in dates.iter().enumerate() {
+            self.write(date, path, &format!("{index}\n").repeat(lines));
+        }
+    }
+
+    /// Commits a file with this text, on this date.
+    pub fn write(&self, date: &str, path: &str, text: &str) {
         let file = self.0.join(path);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
-        for (index, date) in dates.iter().enumerate() {
-            fs::write(&file, format!("{index}\n").repeat(lines)).unwrap();
-            self.git(&["add", path]);
-            self.git_at(date, &["commit", "-q", "-m", "change"]);
-        }
+        fs::write(&file, text).unwrap();
+        self.git(&["add", path]);
+        self.git_at(date, &["commit", "-q", "-m", "change"]);
     }
 
     /// Changes these files in one commit on this date: each gets a line
