@@ -34,10 +34,10 @@ No report lists lockfiles or binary files.
 `without-tests` tells a test from source by its path:
 
 - **A test** is a file in a folder `tests/`, `test/`, `__tests__/` or
-  `spec/`, at any depth, or a file named `test_*`, `*_test.*`,
-  `*.test.*` or `*.spec.*`. A project that names its tests another way
-  gives its own patterns with `--tests`, once per pattern. They are git
-  pathspecs, and they come in place of these names.
+  `spec/`, at any depth, or a file named `tests.*`, `test_*`,
+  `*_test.*`, `*.test.*` or `*.spec.*`. A project that names its tests
+  another way gives its own patterns with `--tests`, once per pattern.
+  They are git pathspecs, and they come in place of these names.
 - **Source** is every other file with an extension, but for
   documentation (`.md`, `.rst`, `.txt`, `.adoc`), configuration and data
   (`.json`, `.yaml`, `.toml`, `.ini`, `.xml`, `.csv`, `.svg` and the

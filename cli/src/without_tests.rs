@@ -8,11 +8,12 @@ use std::collections::{HashMap, HashSet};
 
 /// Where tests usually live, as git pathspecs that hold in every folder
 /// of the repository.
-const TESTS: [&str; 8] = [
+const TESTS: [&str; 9] = [
     ":(top,glob)**/tests/**",
     ":(top,glob)**/test/**",
     ":(top,glob)**/__tests__/**",
     ":(top,glob)**/spec/**",
+    ":(top,glob)**/tests.*",
     ":(top,glob)**/test_*",
     ":(top,glob)**/*_test.*",
     ":(top,glob)**/*.test.*",

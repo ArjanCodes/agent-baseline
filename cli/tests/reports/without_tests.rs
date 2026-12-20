@@ -69,6 +69,7 @@ fn knows_a_test_by_its_path() {
         "src/test/C.java",
         "web/__tests__/d.js",
         "spec/e.rb",
+        "src/chat/tests.rs",
         "pkg/test_f.py",
         "g_test.go",
         "web/h.test.ts",
