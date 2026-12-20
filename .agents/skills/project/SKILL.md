@@ -3,78 +3,122 @@ name: project
 description: What this project is and how it's built — its commands (install, checks, run, updates, audit), its security questions, how it's released, and its gotchas. Read it with the guidelines skill before any work in this repo; the other skills point here for the project's own details.
 ---
 
-# <Project name>
+# Agent baseline
 
-<!-- This file is the project's own; the other skills point here. Replace
-     each <placeholder>, and delete each section the project doesn't
-     need. Where this file and another skill differ, this file wins. -->
+The skills that other repos copy from here and keep up to date, and
+`code-metrics`, a command-line tool that measures code quality. The
+skills are Markdown and POSIX shell in `.agents/skills/`. The tool is
+Rust, in `cli/`.
 
-<Two or three lines: what the project is, what it's built with, and where
-its main parts live.>
+## This repo is the baseline
+
+- The shared skills are edited here: every skill but this one. The rule
+  in the `guidelines` skill against editing them holds in every other
+  repo.
+- A change to a shared skill reaches every repo that syncs within a day
+  of its merge, with no release in between. So a skill never asks for
+  something those repos can't get yet, such as a tool without a release.
+- A shared skill works in any repo. It names no language, framework or
+  coding agent, and asks the `project` skill for what differs per
+  project. Its scripts install nothing.
+- `AGENTS.md`, `CLAUDE.md` and the shared skills are copied into other
+  repos as they are, so nothing about this repo goes in them.
+- The files a repo owns start from templates: `project.md`,
+  `settings.yml`, `roadmap.md` and `decisions.md` in
+  `.agents/skills/guidelines/templates/`, and `changelog.md` in
+  `.agents/skills/release/templates/`. `bin/install.sh` copies them. The
+  ones in this repo (this skill, `.agents/settings.yml`, `docs/`,
+  `CHANGELOG.md`) are its own.
+- When a shared skill names a new section of the `project` skill, add
+  the section to the template: `bin/check.sh` fails until a new install
+  has it.
+- This repo has no website and no UI. The `site-audit` and
+  `ui-consistency` skills are here as their source: skip their steps.
 
 ## Setup
 
-- Install the dependencies (also in a new worktree): `<install command>`.
-- The dependency manifests: `<package.json, pyproject.toml, Cargo.toml>`.
+- Nothing to install: `cargo` fetches the tool's dependencies when it
+  first builds.
+- The dependency manifest: `cli/Cargo.toml`, with `cli/Cargo.lock`.
+- The checks need `yq`, `jq`, `shellcheck`, `node` and `cargo` with
+  `rustfmt` and `clippy`. They install none of them.
 
 ## Checks
 
 CI runs these too. Run the ones for the parts you touched.
 
-- `<format check>`, `<lint>`, `<typecheck>`
-- `<tests>`
+- `bash bin/check.sh`: the skills. Their frontmatter, references and
+  settings, `shellcheck` on every script, and the script tests in
+  `tests/scripts.sh`.
+- `bash bin/check-cli.sh`: the tool. `cargo fmt --check`, `clippy` and
+  its tests.
 
 ## Run
 
-- Start the app: `<dev command>`, on `<local url>`.
-- <What it takes to reach what you change: a test account, seed data.>
+- A skill's script: run it in a throwaway repository, as
+  `tests/scripts.sh` does, never against this one's issues and PRs.
+- An install: `git init` a folder outside this checkout and run
+  `sh <this checkout>/bin/install.sh` there.
+- The tool: `cargo run -- hotspots` in `cli/`. `cli/README.md` has the
+  rest.
 
 ## Upkeep
 
-- What has a newer version: `<outdated command>`.
-- Known vulnerabilities: `<audit command>`.
+- What has a newer version: `cargo update --dry-run --verbose` in
+  `cli/`.
+- Known vulnerabilities: no command yet. Dependabot alerts are off for
+  this repo and `cargo-audit` is not installed. Say so in the summary of
+  a full pass.
 
 ## Security
 
-- <A place where this project can be misused, and what to ask of it.>
+- `sync-skills.yml` runs in every repo that calls it, with the right to
+  write its contents, PRs and actions. Can a setting, a skill's name or
+  a ref make it write outside `.agents/skills/`, or merge a PR it did
+  not open?
+- The skills are instructions agents follow, and their scripts are
+  commands agents run, in every repo that syncs. Does a change let more
+  merge without review there, or let an agent do more than before?
+- `bin/install.sh` writes into someone else's repo. Can it overwrite or
+  delete what was there?
+- `code-metrics` passes its arguments to `git`. Can one be read as an
+  option or reach a shell?
 
 ## Release
 
-- The workflow a version tag runs: `.github/workflows/<release workflow>`.
-- The release works when: <the download installs, or the site answers>.
+- Nothing is released from here yet, so never tag.
+- The skills have no versions: repos take them from `main`.
+- The tool gets its own releases, tagged `cli-vX.Y.Z`, so a tag of the
+  tool is not taken for a version of the skills. Its release workflow
+  does not exist yet.
 
 ## Unattended work
 
-<!-- Delete this section, and nothing merges without review. -->
-
-- Always for review here: <where a mistake costs money or trust: prices,
-  payments, legal text, sign-in, stored data and its migrations>, and
-  <the build and deploy configuration>.
-- <What this project adds to "Merge without review" or takes out.>
+- Always for review here: everything under `.agents/skills/` but this
+  skill, `bin/install.sh`, `AGENTS.md` and `CLAUDE.md`. A mistake in
+  them reaches every repo that syncs or installs.
+- Changes to `cli/`, `tests/`, `docs/` and this skill follow the
+  settings.
 
 ## Architecture
 
-<!-- Delete what the architecture skill can find on its own. -->
-
-- The parts and where they live: <`apps/web`, `server/` …>.
-- Entry points and boundaries: <`server/main.py`, `migrations/` …>.
-- The concepts, in the product's words: <account, project, invoice …>.
-- The flows that matter most: <signing in, placing an order …>.
-- Link `docs/architecture.md` from: <`README.md`, under "Development">.
-
-## Website
-
-<!-- Delete this section if the project isn't a website. -->
-
-- Build: `<build command>`, into `<dist/>`.
-- Serve the build: `<preview command>`, on `<local url>`.
-- The live site: `https://<your domain>/`.
+- The parts and where they live: a skill in `.agents/skills/<skill>/`
+  (`SKILL.md`, its scripts, `references/` and `templates/`), the tool in
+  `cli/`, this repo's own checks and the install in `bin/`, the script
+  tests in `tests/scripts.sh`, and the workflows in `.github/workflows/`.
+- Entry points and boundaries: `AGENTS.md` (how an agent finds the
+  skills), `bin/install.sh` (a first install), `sync-skills.yml` (a
+  reusable workflow that other repos call), `.agents/settings.yml` (read
+  only through `settings.sh`), and `cli/src/main.rs`.
+- The concepts, in the project's words: baseline, shared skill, the
+  `project` skill, settings, sync, install, full pass and short pass,
+  unattended run, report.
+- The flows that matter most: a first install, the daily sync into
+  another repo, an agent picking a skill for its task, and a run of
+  `code-metrics`.
 
 ## Gotchas
 
-<!-- One entry per thing that went wrong once and would go wrong again.
-     When a group of entries is about one kind of work, move it to a
-     section or a skill of its own. -->
-
-- <What surprised you>: <why it happens>, so <what to do instead>
-  (`<file or function>`).
+- `upkeep.sh` lists `site-audit`'s reference to "Website" in this skill
+  as broken: this repo is no website, so the section is left out on
+  purpose. File no issue for it (`check-skill-refs.sh`).
