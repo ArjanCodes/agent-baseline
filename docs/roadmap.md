@@ -15,11 +15,10 @@ How things work is in the [README](../README.md).
 
 - [x] **The skills, their settings and the daily sync** (#1 to #31).
 
-## 2. The baseline uses its own skills
+## 2. The baseline uses its own skills — done
 
-- [ ] **A `project` skill of its own.** (#36) The templates move into
-      the skills, an install script makes a repo's own files from them,
-      and this repo gets a real `project` skill, roadmap and decisions.
+- [x] **A `project` skill of its own, with the templates moved and an
+      install script** (#37).
 
 ## 3. Code metrics
 
