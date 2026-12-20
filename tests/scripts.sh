@@ -69,7 +69,7 @@ repo settings
 check "settings: defaults without a file" '[ "$(sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ]'
 check "settings: a list prints one item a line" '[ "$(sh "$skills/guidelines/settings.sh" unattended.merge-without-review | wc -l | tr -d " ")" = 8 ]'
 mkdir -p .agents
-cp "$skills/../settings.yml" .agents/settings.yml
+cp "$skills/guidelines/templates/settings.yml" .agents/settings.yml
 check "settings: the template, all comments, gives the defaults" '[ "$(sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" = "$(cd "$tmp" && sh "$skills/guidelines/settings.sh" | yq -o=json -I0 .)" ] && [ "$(sh "$skills/guidelines/settings.sh" involvement.merge)" = agent ]'
 printf 'merge-method: squash\n' >.agents/settings.yml
 check "settings: a valid value wins" '[ "$(sh "$skills/guidelines/settings.sh" merge-method 2>/dev/null)" = squash ]'
@@ -93,7 +93,7 @@ check "settings: an unknown setting fails" '! sh "$skills/guidelines/settings.sh
 mkdir -p "$tmp/noyq"
 for tool in sh dirname grep sed jq; do ln -sf "$(command -v "$tool")" "$tmp/noyq/$tool"; done
 check "settings: a file with a setting stops without yq, and names it" '! PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" branch 2>"$tmp/settings.err" && grep -q "yq (github.com/mikefarah/yq) is missing" "$tmp/settings.err"'
-cp "$skills/../settings.yml" .agents/settings.yml
+cp "$skills/guidelines/templates/settings.yml" .agents/settings.yml
 check "settings: the template, all comments, needs no yq" '[ "$(PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" involvement.review)" = on-pr ]'
 rm .agents/settings.yml
 check "settings: the defaults need no yq without a file" '[ "$(PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" unattended.max-lines)" = 300 ] && PATH=$tmp/noyq /bin/sh "$skills/guidelines/settings.sh" | jq -e ".involvement.merge == \"agent\"" >/dev/null'
@@ -450,5 +450,23 @@ check "refs: with --references, a templates/ or references/ path not from the ro
 printf -- '---\nname: b\n---\n\nRun `sh .agents/skills/c/x.sh`.\n' >.agents/skills/b/SKILL.md
 printf 'v1\nb\n' >.agents/skills/.baseline
 check "refs: a path into a skill the project doesn't use passes in a shared skill" 'sh "$skills/housekeeping/check-skill-refs.sh" --references'
+
+# install.sh
+install=$skills/../../bin/install.sh
+repo install
+printf 'node_modules/' >.gitignore
+sh "$install" >"$tmp/install.out" 2>&1
+check "install: the shared skills, and a project skill from its template" '[ -f .agents/skills/guidelines/worktree.sh ] && grep -q "^# <Project name>" .agents/skills/project/SKILL.md'
+check "install: the settings, the docs, the changelog and the pointers to the skills" '[ "$(sh .agents/skills/guidelines/settings.sh involvement.review)" = on-pr ] && grep -q "^## 1. <First step>" docs/roadmap.md && [ -f docs/decisions.md ] && grep -q "^# Changelog" CHANGELOG.md && [ -f AGENTS.md ] && [ -f CLAUDE.md ] && [ -f .claude/skills/guidelines/SKILL.md ]'
+check "install: .gitignore keeps its lines and ignores .worktrees/" '[ "$(sed -n 1p .gitignore)" = node_modules/ ] && grep -qxF ".worktrees/" .gitignore'
+check "install: the references of a new install hold" 'sh .agents/skills/housekeeping/check-skill-refs.sh --references'
+echo mine >.agents/skills/project/SKILL.md
+echo mine >AGENTS.md
+rm -rf .agents/skills/release
+sh "$install" >"$tmp/install.out" 2>&1
+check "install: a second run keeps what is there and adds what is gone" '[ "$(cat .agents/skills/project/SKILL.md)" = mine ] && [ "$(cat AGENTS.md)" = mine ] && grep -q "^kept   AGENTS.md" "$tmp/install.out" && [ -f .agents/skills/release/SKILL.md ] && [ "$(grep -cxF ".worktrees/" .gitignore)" = 1 ]'
+mkdir sub
+check "install: refuses outside the root of a repository" '! (cd sub && sh "$install") >/dev/null 2>&1 && [ ! -e sub/.agents ]'
+check "install: refuses in the baseline itself" '(cd "$skills/../.." && sh "$install" 2>&1) | grep -q "the baseline itself"'
 
 exit "$failed"

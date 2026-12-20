@@ -20,34 +20,37 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/skills/release` | Writing the release notes, tagging and checking the release. |
 | `.agents/skills/site-audit` | Measuring a built website: speed, accessibility, SEO, broken links and security headers. |
 | `.agents/skills/unattended-work` | Scheduled and background runs: which issues the agent picks up, which PRs may merge without review, and which always wait for you. |
-| `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. |
+| `.agents/skills/project` | What your project is: its commands, security questions, release details and gotchas. The only skill you fill in; the others point to it. The install makes yours from a template. |
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
+| `bin/install.sh` | Puts the skills in your repo and makes the files that are yours from their templates ([How to use it](#how-to-use-it)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
 | `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
 | `cli/`, `bin/check-cli.sh` | A start on `code-metrics`, a command-line tool that measures code quality from a repo's files and git history ([its README](cli/README.md)). No skill uses it yet, and it is not for copying. |
-| `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
-| `CHANGELOG.md` | Where the release notes go. |
+| `docs/roadmap.md`, `docs/decisions.md` | The plan and the reasons behind it. The install starts yours from templates. |
+| `CHANGELOG.md` | Where the release notes go. The install starts yours from a template. |
 
 The skills use the open Agent Skills format: one folder per skill, with a `SKILL.md` that starts with a `name` and a `description` saying when to use it. An agent that loads skills by itself picks the right one from the description. Any other agent finds them through `AGENTS.md`. Each `SKILL.md` stays short: fixed steps are scripts in the skill's folder, and detail that only some tasks need is in its `references/` and `templates/`, which the agent reads when a step points there. The scripts need `git`, `gh` and `jq`, and [`yq`](https://github.com/mikefarah/yq) once `.agents/settings.yml` holds a setting. The `site-audit` and `architecture` scripts also use `npx` and `node` (Node.js), and `site-audit` uses `curl`. The scripts install nothing: one that lacks a tool stops and names it, and `sh .agents/skills/guidelines/setup.sh` says whether `jq` and `yq` are there.
 
 Two files exist only for tools that look in their own place: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` imports `AGENTS.md`. Delete them if you don't need them, or add the same for your tool.
 
+The baseline works by its own skills. So its `project` skill, `.agents/settings.yml`, `docs/` and `CHANGELOG.md` are its own, and the install leaves them here. Yours start from the templates in `.agents/skills/guidelines/templates/` and `.agents/skills/release/templates/`.
+
 ## How to use it
 
 The quickest way is to ask your agent, from inside your own repo:
 
-> Copy the skills from https://github.com/ArjanCodes/agent-baseline into this repo and fill in the `project` skill for this work. See what you need to keep of the skills that are already there, and put it in `project`. Then set up the workflow that keeps the shared skills up to date, as its README says under "Keep the skills up to date".
+> Clone https://github.com/ArjanCodes/agent-baseline to a temporary folder and run its `bin/install.sh` from the root of this repo. Then fill in the `project` skill for this work. See what you need to keep of the files and skills the install kept, and put it in `project`. Then set up the workflow that keeps the shared skills up to date, as its README says under "Keep the skills up to date".
 
 Or do it by hand:
 
 ```sh
-git clone https://github.com/ArjanCodes/agent-baseline baseline
-cp -R baseline/.agents baseline/AGENTS.md baseline/CLAUDE.md baseline/docs baseline/CHANGELOG.md .
-mkdir -p .claude && ln -s ../.agents/skills .claude/skills
-cat baseline/.gitignore >> .gitignore
+git clone https://github.com/ArjanCodes/agent-baseline /tmp/agent-baseline
+sh /tmp/agent-baseline/bin/install.sh
 ```
 
-On Windows, enable symlinks in Git (`git config core.symlinks true`) or copy the folder to `.claude/skills` instead.
+Run the second line from the root of your repo. It adds the seven shared skills, `AGENTS.md`, `CLAUDE.md`, the `.claude/skills` link and a line for `.worktrees/` in `.gitignore`. It makes the files that are yours from templates: the `project` skill, `.agents/settings.yml`, `docs/roadmap.md`, `docs/decisions.md` and `CHANGELOG.md`. It overwrites nothing and lists what it kept, so running it again is safe. When it kept an `AGENTS.md` of yours, add the baseline's text to it.
+
+On Windows, enable symlinks in Git (`git config core.symlinks true`) first, or copy `.agents/skills` to `.claude/skills` afterwards.
 
 Then fill in the `project` skill: replace everything in `<angle brackets>`, and delete the sections you don't need. The other skills stay as they are, so they can be kept up to date (below).
 
