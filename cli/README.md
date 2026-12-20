@@ -16,7 +16,7 @@ below.
 code-metrics hotspots                 # the 20 worst files of the last year
 code-metrics hotspots --top 5 src     # the 5 worst under src/
 code-metrics hotspots --since "3 months ago" --json
-code-metrics coupling                 # the 20 pairs that change together most
+code-metrics coupling                 # the 20 pairs that most belong together
 code-metrics indentation src          # the 20 deepest files under src/
 code-metrics without-tests            # the 20 files that most often change without a test
 code-metrics without-tests --tests 'checks/' --tests '*Check.java'
@@ -25,7 +25,7 @@ code-metrics without-tests --tests 'checks/' --tests '*Check.java'
 | Command | What it lists |
 | --- | --- |
 | `hotspots` | The files that are long and change often: commits since `--since` × lines. |
-| `coupling` | The pairs of files that change in the same commits: how many commits since `--since` changed both, and for each file how many changed it without the other. A pair needs 3 shared commits (`--min-shared`). A commit that changed more than 30 files (`--max-files`) is left out: a rename or a reformat says nothing about which files belong together. |
+| `coupling` | The pairs of files that change in the same commits: how many commits since `--since` changed both, and for each file how many changed it without the other. The score is the shared commits × the share of the pair's commits that changed both, so a file that changes in almost every commit doesn't lead the list with every other file. A pair needs 3 shared commits (`--min-shared`). A commit that changed more than 30 files (`--max-files`) is left out: a rename or a reformat says nothing about which files belong together. |
 | `indentation` | The files with the deepest indentation, a rough signal for complexity in any language: the deepest line and the average over the lines with code, in spaces. A tab counts as 4 spaces. |
 | `without-tests` | The source files that change in commits where no test file changes: how many commits since `--since` changed the file and no test, next to all the commits that changed it. |
 

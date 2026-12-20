@@ -11,15 +11,16 @@ fn together(repo: &Repo, commits: usize, paths: &[&str]) {
     }
 }
 
-/// The table without its header, a pair as "shared: path alone, path alone".
+/// The table without its header, a pair as "score shared: path alone,
+/// path alone".
 fn pairs(output: &Output) -> Vec<String> {
     let table = stdout(output);
-    let cells: Vec<&str> = table.split_whitespace().skip(3).collect();
+    let cells: Vec<&str> = table.split_whitespace().skip(4).collect();
     cells
-        .chunks(5)
+        .chunks(6)
         .map(|pair| match pair {
-            [shared, alone, path, other_alone, other_path] => {
-                format!("{shared}: {path} {alone}, {other_path} {other_alone}")
+            [score, shared, alone, path, other_alone, other_path] => {
+                format!("{score} {shared}: {path} {alone}, {other_path} {other_alone}")
             }
             _ => panic!("half a pair in {table}"),
         })
@@ -36,9 +37,9 @@ fn counts_the_commits_that_changed_both_files_and_each_alone() {
     assert_eq!(
         stdout(&repo.run(&["coupling"])),
         concat!(
-            "  shared    alone  path\n",
-            "       4        1  api.rs\n",
-            "                2  src/core.rs\n",
+            "   score   shared    alone  path\n",
+            "     2.3        4        1  api.rs\n",
+            "                         2  src/core.rs\n",
         )
     );
 }
@@ -47,34 +48,36 @@ fn counts_the_commits_that_changed_both_files_and_each_alone() {
 fn prints_json() {
     let repo = Repo::new("coupling-json");
     together(&repo, 3, &["a.rs", "b.rs"]);
-    together(&repo, 1, &["b.rs"]);
+    together(&repo, 3, &["b.rs"]);
 
     let json: serde_json::Value =
         serde_json::from_str(&stdout(&repo.run(&["coupling", "--json"]))).unwrap();
     assert_eq!(
         json,
         serde_json::json!([{
+            "score": 1.5,
             "shared": 3,
-            "files": [{"path": "a.rs", "alone": 0}, {"path": "b.rs", "alone": 1}],
+            "files": [{"path": "a.rs", "alone": 0}, {"path": "b.rs", "alone": 3}],
         }])
     );
 }
 
 #[test]
-fn lists_the_pair_with_the_most_shared_commits_first() {
+fn lists_the_pair_first_that_shares_many_commits_and_few_apart() {
     let repo = Repo::new("coupling-order");
-    together(&repo, 3, &["loose.rs", "loose.txt"]);
-    together(&repo, 1, &["loose.rs"]);
     together(&repo, 3, &["tight.rs", "tight.txt"]);
-    together(&repo, 5, &["often.rs", "often.txt"]);
-    together(&repo, 9, &["often.rs"]);
+    together(&repo, 6, &["large.rs", "large.txt"]);
+    together(&repo, 2, &["large.rs"]);
+    // A file that changes in most commits shares many of them by chance.
+    together(&repo, 5, &["busy.rs", "changelog.md"]);
+    together(&repo, 9, &["changelog.md"]);
 
     assert_eq!(
         pairs(&repo.run(&["coupling"])),
         [
-            "5: often.rs 9, often.txt 0",
-            "3: tight.rs 0, tight.txt 0",
-            "3: loose.rs 1, loose.txt 0",
+            "4.5 6: large.rs 2, large.txt 0",
+            "3.0 3: tight.rs 0, tight.txt 0",
+            "1.8 5: busy.rs 0, changelog.md 9",
         ]
     );
 }
@@ -91,7 +94,7 @@ fn leaves_out_pairs_with_few_shared_commits() {
     assert_eq!(stdout(&repo.run(&["coupling", "--json"])), "[]\n");
     assert_eq!(
         pairs(&repo.run(&["coupling", "--min-shared", "2"])),
-        ["2: a.rs 0, b.rs 0"]
+        ["2.0 2: a.rs 0, b.rs 0"]
     );
 }
 
@@ -125,10 +128,10 @@ fn counts_only_the_commits_since_the_date() {
     together(&repo, 3, &["a.rs", "b.rs"]);
     together(&repo, 1, &["a.rs"]);
 
-    assert_eq!(pairs(&repo.run(&["coupling"])), ["3: a.rs 1, b.rs 0"]);
+    assert_eq!(pairs(&repo.run(&["coupling"])), ["2.3 3: a.rs 1, b.rs 0"]);
     assert_eq!(
         pairs(&repo.run(&["coupling", "--since", "2000-01-01"])),
-        ["6: a.rs 1, b.rs 0"]
+        ["5.1 6: a.rs 1, b.rs 0"]
     );
 }
 
@@ -149,7 +152,7 @@ fn leaves_out_lockfiles_binary_files_and_files_that_are_gone() {
 
     assert_eq!(
         pairs(&repo.run(&["coupling"])),
-        ["3: Cargo.toml 0, main.rs 0"]
+        ["3.0 3: Cargo.toml 0, main.rs 0"]
     );
 }
 
@@ -161,10 +164,10 @@ fn takes_a_limit_and_paths() {
 
     assert_eq!(
         pairs(&repo.run(&["coupling", "--top", "1"])),
-        ["4: a/one.rs 3, a/two.rs 0"]
+        ["3.0 3: b/one.rs 0, b/two.rs 0"]
     );
     assert_eq!(
-        pairs(&repo.run(&["coupling", "b"])),
-        ["3: b/one.rs 0, b/two.rs 0"]
+        pairs(&repo.run(&["coupling", "a"])),
+        ["2.3 4: a/one.rs 3, a/two.rs 0"]
     );
 }
