@@ -1,6 +1,7 @@
 name: Check
 
-# Checks the skills before they reach the repos that sync them.
+# Checks the skills before they reach the repos that sync them, and the
+# command-line tool in cli/.
 on:
   pull_request:
   push:
@@ -16,3 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: bash bin/check.sh
+
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash bin/check-cli.sh

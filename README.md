@@ -24,6 +24,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
 | `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
+| `cli/`, `bin/check-cli.sh` | A start on `code-metrics`, a command-line tool that measures code quality from a repo's files and git history ([its README](cli/README.md)). No skill uses it yet, and it is not for copying. |
 | `docs/roadmap.md`, `docs/decisions.md` | Templates for the plan and the reasons behind it. |
 | `CHANGELOG.md` | Where the release notes go. |
 

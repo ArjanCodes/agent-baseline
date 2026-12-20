@@ -1,6 +1,7 @@
 #!/bin/bash
 # shellcheck disable=SC2016
-# The check command of this repo: everything CI checks on a PR.
+# The check command of this repo: everything CI checks on a PR, but for
+# the command-line tool in cli/, which bin/check-cli.sh checks.
 #   bash bin/check.sh
 # Needs yq, jq, shellcheck, node and git.
 status=0
