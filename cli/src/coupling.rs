@@ -35,6 +35,9 @@ pub struct Args {
 
 #[derive(Serialize)]
 struct Pair {
+    /// `shared` × the share of the pair's commits that changed both
+    /// files, to one decimal
+    score: f64,
     /// The commits that changed both files
     shared: u64,
     files: [File; 2],
@@ -59,16 +62,23 @@ pub fn run(args: &Args) -> Result<(), String> {
             args.min_shared, args.since
         );
     } else {
-        println!("{:>8} {:>8}  path", "shared", "alone");
-        for Pair { shared, files } in &pairs {
-            println!("{:>8} {:>8}  {}", shared, files[0].alone, files[0].path);
-            println!("{:>8} {:>8}  {}", "", files[1].alone, files[1].path);
+        println!("{:>8} {:>8} {:>8}  path", "score", "shared", "alone");
+        for pair in &pairs {
+            let [first, second] = &pair.files;
+            println!(
+                "{:>8.1} {:>8} {:>8}  {}",
+                pair.score, pair.shared, first.alone, first.path
+            );
+            println!("{:>8} {:>8} {:>8}  {}", "", "", second.alone, second.path);
         }
     }
     Ok(())
 }
 
-/// Every pair, the one with the most shared commits first.
+/// Every pair, the highest score first. The shared commits alone would
+/// put a file that changes in almost every commit, such as a changelog,
+/// on top with every other file. The share alone would put a pair seen 3
+/// times out of 3 above one seen 30 times out of 40.
 fn find(args: &Args) -> Result<Vec<Pair>, String> {
     // A commit is as large as it is in the whole repository, also when
     // `paths` shows only a few of its files.
@@ -92,7 +102,7 @@ fn find(args: &Args) -> Result<Vec<Pair>, String> {
         .map(|(number, path)| (path.as_str(), number))
         .collect();
 
-    let mut changes = vec![0; files.len()];
+    let mut changes = vec![0u64; files.len()];
     let mut shared: HashMap<(usize, usize), u64> = HashMap::new();
     for commit in &commits {
         let mut files: Vec<usize> = commit
@@ -112,29 +122,28 @@ fn find(args: &Args) -> Result<Vec<Pair>, String> {
     let mut pairs: Vec<Pair> = shared
         .into_iter()
         .filter(|&(_, shared)| shared >= args.min_shared)
-        .map(|((first, second), shared)| Pair {
-            shared,
-            files: [first, second].map(|file| File {
-                path: files[file].clone(),
-                alone: changes[file] - shared,
-            }),
+        .map(|((first, second), shared)| {
+            let either = changes[first] + changes[second] - shared;
+            let score = (shared * shared) as f64 / either as f64;
+            Pair {
+                score: (score * 10.0).round() / 10.0,
+                shared,
+                files: [first, second].map(|file| File {
+                    path: files[file].clone(),
+                    alone: changes[file] - shared,
+                }),
+            }
         })
         .collect();
-    // Of two pairs with as many shared commits, the one that less often
-    // changes apart comes first.
     pairs.sort_by(|a, b| {
-        (b.shared.cmp(&a.shared))
-            .then_with(|| a.apart().cmp(&b.apart()))
+        (b.score.total_cmp(&a.score))
+            .then_with(|| b.shared.cmp(&a.shared))
             .then_with(|| a.paths().cmp(&b.paths()))
     });
     Ok(pairs)
 }
 
 impl Pair {
-    fn apart(&self) -> u64 {
-        self.files[0].alone + self.files[1].alone
-    }
-
     fn paths(&self) -> [&str; 2] {
         [&self.files[0].path, &self.files[1].path]
     }
