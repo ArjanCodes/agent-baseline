@@ -7,6 +7,21 @@ choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-21: Which reports `code-metrics` gets next
+
+The roadmap names eight more reports, in the order of what each needs.
+Duplicated code, where the fixes land, and suppressions need only git
+and the text of the files, as the first four reports do, so they work
+for any language now. Before and after a change builds on the reports
+that exist, and gets better with each one. Complexity per function and
+the dependencies between files need a parser per language, so they wait
+for tree-sitter. Coverage and reverts read something from outside the
+repository (a coverage report, GitHub), which is new for the tool, and
+come last.
+
+The release and the skill stay ahead of all of them: a report that
+nobody can install, and no agent knows when to run, helps nobody.
+
 ## 2026-12-20: The baseline uses its own skills
 
 This repo gets a `project` skill, a roadmap and decisions of its own, so
