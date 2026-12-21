@@ -7,6 +7,18 @@ choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-21: Which kind of test to write is guidance, not a rule
+
+The skills now name the kinds of tests (integration, end-to-end,
+snapshot, property-based and others) and when each fits, in a reference
+file of the `guidelines` skill that an agent reads when it writes a test
+(#29). An ordered rule in `guidelines` itself, as #28 proposed, was too
+strict for the repos that sync: it made a unit test the last choice,
+asked for tools many projects don't have, which would turn small changes
+into new dependencies, and clashed with writing tests in the style of
+the ones already there. As a reference it costs nothing for the agents
+that don't write a test, and the project's own tests keep the last word.
+
 ## 2026-12-21: Which reports `code-metrics` gets next
 
 The roadmap names eight more reports, in the order of what each needs.
