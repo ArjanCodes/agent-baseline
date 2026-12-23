@@ -131,7 +131,7 @@ CI runs these too. Run the ones for the parts you touched.
 - The concepts, in the project's words: baseline, shared skill, the
   `project` skill, settings, sync, install, full pass and short pass,
   unattended run, report.
-- The flows that matter most: a first install, the daily sync into
+- The flows that matter most: a first install, the sync into
   another repo, an agent picking a skill for its task, and a run of
   `code-metrics`.
 

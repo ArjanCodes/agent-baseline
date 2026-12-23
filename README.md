@@ -92,7 +92,7 @@ The scripts stop when the file is not valid YAML, or holds a setting or a value 
 
 ### Which skills
 
-`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from, and `skills.updates` whether their daily update waits for you (`review`, the default) or merges itself (`merge`) ([below](#keep-the-skills-up-to-date)).
+`skills.use` is `all` or a list of names, and `skills.ignore` names the shared skills you don't want. The other skills skip the steps an ignored one would do. `guidelines` is always used: the rest build on it. `skills.baseline` and `skills.ref` say where the shared skills come from, and `skills.updates` whether their update PR waits for you (`review`, the default) or merges itself (`merge`) ([below](#keep-the-skills-up-to-date)).
 
 ### How involved you are
 
@@ -127,7 +127,7 @@ The workflow that keeps the skills up to date also checks the file, and fails on
 
 ## Keep the skills up to date
 
-The seven skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
+The seven skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over when you move to a new release or change `skills` in the settings, and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
 
 The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/ArjanCodes/agent-baseline/releases). Your repo follows a release: it pins the sync workflow to the release's commit, and the workflow copies the skills from that same commit. One pin decides both, and a new release reaches you as a PR that moves the pin.
 
@@ -138,9 +138,16 @@ The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](C
    name: Shared skills
 
    on:
-     schedule:
-       - cron: "0 6 * * *"
+     # The skills change only when the pin below or `skills` in the
+     # settings does: run then, not on a schedule.
+     push:
+       branches: [main]
+       paths:
+         - .github/workflows/shared-skills.yml
+         - .agents/settings.yml
      workflow_dispatch:
+
+   concurrency: shared-skills
 
    jobs:
      sync:
@@ -152,6 +159,8 @@ The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](C
    ```
 
    Put in the latest release and its commit, which `gh api repos/ArjanCodes/agent-baseline/commits/vX.Y.Z --jq .sha` prints. The comment names the release for you and for Dependabot (below). A tag (`@vX.Y.Z`) would also work, but a tag can be moved and a commit can't.
+
+   It runs when a change to this file or to `.agents/settings.yml` lands on `main` (use your `branch` if that is another): when Dependabot's PR moves the pin, the skills PR follows within minutes, and a skill you add to `skills.ignore` goes at once. With a release pinned, nothing else can change the skills, so it needs no schedule. `concurrency` keeps two runs from pushing the same branch at the same time.
 
    It takes every shared skill from that commit, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for another branch, tag or commit to take the skills from. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
 
@@ -180,7 +189,12 @@ Then:
 - **GitHub holds the workflows of a PR that a workflow opens** until someone approves them, and until they run, required checks can't pass. So the sync approves its PR's runs itself: that's what `actions: write` is for, and without it the sync says which runs it couldn't approve.
 - **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR it opened itself that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). With a pinned release, it merges only what that release holds: the next release waits for you in Dependabot's PR. With branch protection that requires checks, it turns on auto-merge, and the PR merges once its checks (approved above) pass. The merge, made with the workflow's token, starts no workflows on your branch.
 - **The token stays with the steps that need it.** The workflow checks your settings in a job of its own that can only read. The job that pushes, opens, approves and merges the PR runs no code from the baseline, and only those steps get the token.
-- **`@main` instead of a commit** follows the baseline's `main`: the newest workflow, and the skills from the same commit, with no release in between. With `skills.updates: merge`, that reaches your agents without anyone reading it, so pin a release unless the baseline is your own.
+- **`@main` instead of a commit** follows the baseline's `main`: the newest workflow, and the skills from the same commit, with no release in between. With `skills.updates: merge`, that reaches your agents without anyone reading it, so pin a release unless the baseline is your own. `main` changes without a push to your repo, so a workflow on `@main` (or with `skills.ref` set to a branch) also needs a schedule under `on:`:
+
+  ```yaml
+  schedule:
+    - cron: "0 6 * * *"
+  ```
 
 ## What it assumes
 

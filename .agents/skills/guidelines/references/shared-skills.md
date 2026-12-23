@@ -21,8 +21,10 @@ setup names the skills on the workflow's `skills` line instead.
 - **A script in a shared skill** may run in a repo's CI. In the baseline,
   a script keeps its name, path and arguments. A breaking change gets a
   new name, not a rename.
-- **The update PR** ("Update the shared skills") comes once a day when the
-  baseline changed. Check that it does not clash with the `project`
+- **The update PR** ("Update the shared skills") comes when the pin in
+  that workflow or `skills` in the settings changes on `main`, and once
+  a day for a workflow on `@main` or a `skills.ref` branch, which keeps
+  a schedule. Check that it does not clash with the `project`
   skill, and merge when the maintainer asks. A diff that undoes something
   means a shared skill was edited here: move that edit first.
 - **With `skills.updates: merge`**, the workflow merges that PR itself once
