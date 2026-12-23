@@ -136,9 +136,15 @@ repo merge
 mkdir -p .agents .github/workflows
 printf 'on:\n  pull_request:\n' >.github/workflows/ci.yml
 printf 'merge-method: squash\n' >.agents/settings.yml
-stub 'case $1$2 in prchecks) echo "build pass";; esac'
+checks_stub='case $1$2 in prchecks) case "$*" in *--json*) cat "$tmp/checks.json";; *) echo "build pass";; esac;; esac'
+printf '[{"name":"build","state":"SUCCESS","bucket":"pass","link":"https://github.com/o/r/actions/runs/11/job/1"},{"name":"docs","state":"SKIPPED","bucket":"skipping","link":"https://github.com/o/r/actions/runs/12/job/2"}]\n' >"$tmp/checks.json"
+stub "$checks_stub"
 sh "$skills/guidelines/merge.sh" 7 >/dev/null
-check "merge: merges with the merge method once checks pass" 'grep -qx "pr merge 7 --squash --delete-branch" "$tmp/gh.log"'
+check "merge: merges with the merge method once checks pass or are skipped" 'grep -qx "pr merge 7 --squash --delete-branch" "$tmp/gh.log"'
+printf '[{"name":"build","state":"SUCCESS","bucket":"pass","link":"https://github.com/o/r/actions/runs/11/job/1"},{"name":"ios","state":"CANCELLED","bucket":"cancel","link":"https://github.com/o/r/actions/runs/13/job/3"}]\n' >"$tmp/checks.json"
+stub "$checks_stub"
+check "merge: refuses when a check was cancelled, though the watch passed" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>"$tmp/merge.err" && ! grep -q "pr merge" "$tmp/gh.log"'
+check "merge: names the cancelled check and how to rerun it" 'grep -q "ios: CANCELLED" "$tmp/merge.err" && grep -q "gh run rerun" "$tmp/merge.err"'
 stub 'case $1$2 in prchecks) echo "build fail"; case "$*" in *--watch*) exit 1;; esac;; esac'
 check "merge: refuses when a check fails" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 rm -f "$tmp/seen"
