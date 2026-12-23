@@ -7,6 +7,21 @@ choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-23: The skills get releases, and one pin decides the workflow and the skills
+
+Repos that sync took the skills from `main`, so a change reached all of
+them within a day, with `skills.updates: merge` before anyone read it
+there. Now the baseline has releases, `vX.Y.Z`, and a repo pins the sync
+workflow to a release's commit. Without `skills.ref`, the workflow takes
+the skills from its own commit, so that one pin decides both, and
+Dependabot proposes the next release as a PR. A pin to a commit rather
+than a tag, because a commit can't move. `skills.ref` stays for a
+branch, tag or commit of the repo's choosing.
+
+The sync also got stricter about its token: the settings check, the only
+baseline code it runs, has a job of its own that can only read, and the
+job that writes copies files and runs none.
+
 ## 2026-12-21: Which kind of test to write is guidance, not a rule
 
 The skills now name the kinds of tests (integration, end-to-end,

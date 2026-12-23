@@ -24,6 +24,7 @@ This repo holds instructions for the agent. But working with a coding agent chan
 | `.agents/settings.yml` | Your choices about the skills: which ones you use, how involved you are, and what may merge without you. Optional: it starts out as the defaults ([Settings](#settings)). |
 | `bin/install.sh` | Puts the skills in your repo and makes the files that are yours from their templates ([How to use it](#how-to-use-it)). |
 | `.github/workflows/sync-skills.yml` | Keeps the seven shared skills up to date in your repos (see below). |
+| `.github/workflows/release.yml` | Makes a release of the skills from a `vX.Y.Z` tag, with its notes from `CHANGELOG.md`. Not for copying: your project makes releases its own way. |
 | `.github/workflows/check.yml`, `bin/check.sh`, `tests/` | Check the skills and test their scripts on every PR to the baseline itself (`bash bin/check.sh`). Not for copying: your repo has its own CI. |
 | `cli/`, `bin/check-cli.sh` | A start on `code-metrics`, a command-line tool that measures code quality from a repo's files and git history ([its README](cli/README.md)). No skill uses it yet, and it is not for copying. |
 | `docs/roadmap.md`, `docs/decisions.md` | The plan and the reasons behind it. The install starts yours from templates. |
@@ -72,7 +73,7 @@ Then fill in the `project` skill: replace everything in `<angle brackets>`, and 
 | Setting | Values | Default |
 | --- | --- | --- |
 | `skills.baseline` | `owner/repo` of the baseline | `ArjanCodes/agent-baseline` |
-| `skills.ref` | a branch, tag or commit | `main` |
+| `skills.ref` | a branch, tag or commit | the commit the sync workflow runs from |
 | `skills.use` | `all`, or a list of skills | `all` |
 | `skills.ignore` | a list of skills | `[]` |
 | `skills.updates` | `review`, `merge` | `review` |
@@ -117,7 +118,7 @@ Four numbers set how much one unattended run takes on: `prs-per-run` (5), `revie
 
 ### What no setting changes
 
-- These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for. The one way rules reach your repo unreviewed is the shared skills' own update with `skills.updates: merge`, which you then review in the baseline.
+- These always wait for you, with `all` too: the parts of your project where a mistake costs money or trust, anything about secrets, permissions, tracking or privacy, `.github/` and the build and deploy configuration, the settings file and the rules about approvals and merging, deleting content, data or features, and a result that differs from what the issue asked for. The one way rules reach your repo unreviewed is the shared skills' own update with `skills.updates: merge`. With a pinned release, it only brings what that release holds, and you review the next release in the PR that moves the pin.
 - A PR merges only once its checks pass. When no check starts, the agent merges it only if no workflow runs on PRs or on pushes to the PR's branch. So let your CI run on every PR: a workflow that a `paths` or `branches` filter skips reports nothing, and that PR waits for you to merge it by hand. To skip work for some paths, let the workflow start and skip its jobs: a skipped job reports, and counts as passed.
 - A release happens only when you ask for one.
 - The settings file is yours: an agent changes it only when you ask.
@@ -127,6 +128,8 @@ The workflow that keeps the skills up to date also checks the file, and fails on
 ## Keep the skills up to date
 
 The seven skills besides `project` are the same in every repo, so they can come from one place: this repo, or your own fork of it. A workflow in your repo copies them over once a day and opens a PR when they changed. You improve a skill once, in the baseline, and every repo gets it. The `project` skill and any skills of your own are never touched.
+
+The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/ArjanCodes/agent-baseline/releases). Your repo follows a release: it pins the sync workflow to the release's commit, and the workflow copies the skills from that same commit. One pin decides both, and a new release reaches you as a PR that moves the pin.
 
 1. Fill in the `project` skill as above. A repo that already adapted the skills moves everything it changed in them into `project` first: the update would undo it. The agent can do this: *"Move what this repo changed in the shared skills into the `project` skill, as the agent-baseline README says."*
 2. Add `.github/workflows/shared-skills.yml`:
@@ -141,17 +144,32 @@ The seven skills besides `project` are the same in every repo, so they can come 
 
    jobs:
      sync:
-       uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@main
+       uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@<commit> # vX.Y.Z
        permissions:
          contents: write
          pull-requests: write
          actions: write
    ```
 
-   It takes every shared skill from this repo, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for a tag or commit to pin. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
+   Put in the latest release and its commit, which `gh api repos/ArjanCodes/agent-baseline/commits/vX.Y.Z --jq .sha` prints. The comment names the release for you and for Dependabot (below). A tag (`@vX.Y.Z`) would also work, but a tag can be moved and a commit can't.
 
-3. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`. With `skills.updates: merge` and branch protection that requires checks, also tick "Allow auto-merge" under General (`gh api -X PATCH repos/<owner>/<repo> -F allow_auto_merge=true`).
-4. Run it once (`gh workflow run shared-skills.yml`) and merge its PR.
+   It takes every shared skill from that commit, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for another branch, tag or commit to take the skills from. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
+
+3. Add `.github/dependabot.yml`, so a new release arrives as a PR that moves the pin, for you to review:
+
+   ```yaml
+   version: 2
+   updates:
+     - package-ecosystem: github-actions
+       directory: /
+       schedule:
+         interval: weekly
+   ```
+
+   If the file is already there, add the `github-actions` entry to its `updates`.
+
+4. Let the workflow open PRs: in the repo's settings, Actions › General, tick "Allow GitHub Actions to create and approve pull requests". Or: `gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`. With `skills.updates: merge` and branch protection that requires checks, also tick "Allow auto-merge" under General (`gh api -X PATCH repos/<owner>/<repo> -F allow_auto_merge=true`).
+5. Run it once (`gh workflow run shared-skills.yml`) and merge its PR.
 
 Then:
 
@@ -160,8 +178,9 @@ Then:
 - **That file also lists the skills the update copied in.** So a skill you ignore later is removed by the next update, and a skill of your own is left alone. When the baseline gains a skill with the name of one of yours, the update stops and says so: rename yours, or ignore theirs.
 - **Your CI may call a shared skill's script** (`node .agents/skills/site-audit/seo-check.mjs dist`). So in the baseline, a script keeps its name, path and arguments; a breaking change gets a new name rather than a rename. The sync checks this too: it fails, naming the workflow and the path, when a path under `.agents/skills/` in your `.github/workflows/` would no longer exist after the update.
 - **GitHub holds the workflows of a PR that a workflow opens** until someone approves them, and until they run, required checks can't pass. So the sync approves its PR's runs itself: that's what `actions: write` is for, and without it the sync says which runs it couldn't approve.
-- **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR it opened itself that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). A change in the baseline then reaches your agents without you looking at it in the repo, so this suits a baseline you review yourself, such as your own fork, or one pinned with `ref`. With branch protection that requires checks, it turns on auto-merge, and the PR merges once its checks (approved above) pass. The merge, made with the workflow's token, starts no workflows on your branch.
-- `@main` runs the newest copy of the sync workflow. Pin it to a commit (`@<sha>`) if you'd rather review those changes too.
+- **With `skills.updates: merge`** the workflow merges its PR itself, with your `merge-method`, right after opening it. It merges only a PR it opened itself that holds nothing but its own skill update, never with `involvement.merge: maintainer`, and nothing when the sync fails (an unknown setting, a clash with one of your own skills, a script path your CI uses that would go). With a pinned release, it merges only what that release holds: the next release waits for you in Dependabot's PR. With branch protection that requires checks, it turns on auto-merge, and the PR merges once its checks (approved above) pass. The merge, made with the workflow's token, starts no workflows on your branch.
+- **The token stays with the steps that need it.** The workflow checks your settings in a job of its own that can only read. The job that pushes, opens, approves and merges the PR runs no code from the baseline, and only those steps get the token.
+- **`@main` instead of a commit** follows the baseline's `main`: the newest workflow, and the skills from the same commit, with no release in between. With `skills.updates: merge`, that reaches your agents without anyone reading it, so pin a release unless the baseline is your own.
 
 ## What it assumes
 
