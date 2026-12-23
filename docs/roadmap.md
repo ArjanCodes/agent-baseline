@@ -12,9 +12,12 @@ more reports.
 Finished items are kept to one line, with the PRs where the details are.
 How things work is in the [README](../README.md).
 
-## 1. The skills — done
+## 1. The skills
 
 - [x] **The skills, their settings and the daily sync** (#1 to #31).
+- [ ] **Versioned releases.** (#49) Repos pin a release of the
+      skills instead of following `main`, and get the next one from
+      Dependabot.
 
 ## 2. The baseline uses its own skills — done
 

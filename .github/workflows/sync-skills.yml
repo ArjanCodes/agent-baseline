@@ -4,7 +4,9 @@ name: Sync shared skills
 # date"): copies the shared skills from the baseline into the project's
 # .agents/skills/ and opens a PR there when they changed. Which skills,
 # and from where, is under `skills` in the project's .agents/settings.yml,
-# and so is whether that PR merges itself (`skills.updates`).
+# and so is whether that PR merges itself (`skills.updates`). Without
+# `skills.ref`, the skills come from the commit this workflow runs from, so
+# the `uses: …@<commit>` that pins the workflow pins the skills too.
 on:
   workflow_call:
     # For a repo without those settings. The settings win.
@@ -18,32 +20,55 @@ on:
         type: string
         default: ""
       ref:
-        description: The baseline's branch or tag to take them from (default, main)
+        description: The baseline's branch, tag or commit to take them from (default, the commit this workflow runs from)
         type: string
         default: ""
 
 jobs:
-  sync:
+  # The only job that runs code from the baseline (check-settings.sh), so it
+  # gets a token that can only read, and the job that writes runs none.
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The token has what the calling workflow grants it (README, "Keep the
-    # skills up to date"): contents and pull-requests to open and merge the
-    # PR, and actions to approve the repo's checks on it.
+    permissions:
+      contents: read
+    outputs:
+      baseline: ${{ steps.source.outputs.baseline }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Find where the skills come from
         id: source
         env:
           BASELINE: ${{ inputs.baseline }}
           REF: ${{ inputs.ref }}
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
         run: |
           settings=.agents/settings.yml
           if [ -f "$settings" ]; then
             baseline=$(yq -r '.skills.baseline // ""' "$settings")
             ref=$(yq -r '.skills.ref // ""' "$settings")
           fi
-          baseline=${baseline:-${BASELINE:-ArjanCodes/agent-baseline}}
-          ref=${ref:-${REF:-main}}
+          baseline=${baseline:-${BASELINE:-${WORKFLOW_REPOSITORY:-ArjanCodes/agent-baseline}}}
+          ref=${ref:-$REF}
+          # Without a ref, the skills come from the commit this workflow runs
+          # from. A baseline in another repository has no such commit: its
+          # main, as before.
+          if [ -z "$ref" ]; then
+            shopt -s nocasematch
+            if [ -z "$WORKFLOW_REPOSITORY" ] || [ -z "$WORKFLOW_SHA" ]; then
+              echo "::error::Could not tell which commit this workflow runs from: set skills.ref in $settings"
+              exit 1
+            elif [[ $baseline == "$WORKFLOW_REPOSITORY" ]]; then
+              ref=$WORKFLOW_SHA
+            else
+              ref=main
+              echo "::notice::$baseline is not $WORKFLOW_REPOSITORY, where this workflow comes from: taking its main. Set skills.ref to pin it."
+            fi
+          fi
           # Both become outputs of this step, so neither may hold a newline.
           if [[ ! $baseline =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ||
             ! $ref =~ ^[A-Za-z0-9_./-]+$ ]]; then
@@ -52,26 +77,22 @@ jobs:
           fi
           echo "baseline=$baseline" >>"$GITHUB_OUTPUT"
           echo "ref=$ref" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.source.outputs.baseline }}
           ref: ${{ steps.source.outputs.ref }}
           path: .baseline
-          fetch-depth: 0
           persist-credentials: false
-      - name: Copy the skills and open a PR when they changed
-        id: sync
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SKILLS: ${{ inputs.skills }}
-          BASELINE: ${{ steps.source.outputs.baseline }}
-          REF: ${{ steps.source.outputs.ref }}
+      # The commit, so the next job copies the same skills when the ref is a
+      # branch that moves in between.
+      - name: Find the baseline's commit
+        id: commit
+        run: echo "sha=$(git -C .baseline rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+      - name: Check the settings
         run: |
-          sha=$(git -C .baseline rev-parse HEAD)
-          settings=.agents/settings.yml
-
           # A setting or value the skills don't know stops the update: an
           # agent would read it as the default.
+          settings=.agents/settings.yml
           check=.baseline/.agents/skills/guidelines/check-settings.sh
           if [ -f "$check" ] && ! problems=$(sh "$check" "$settings" 2>&1); then
             while IFS= read -r line; do
@@ -79,6 +100,35 @@ jobs:
             done <<<"$problems"
             exit 1
           fi
+
+  # The token has what the calling workflow grants it (README, "Keep the
+  # skills up to date"): contents and pull-requests to open and merge the
+  # PR, and actions to approve the repo's checks on it. Only the steps that
+  # talk to GitHub get it, and this job runs no code from the baseline: it
+  # copies its files.
+  sync:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.check.outputs.baseline }}
+          ref: ${{ needs.check.outputs.sha }}
+          path: .baseline
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Copy the skills
+        id: copy
+        env:
+          SKILLS: ${{ inputs.skills }}
+          BASELINE: ${{ needs.check.outputs.baseline }}
+        run: |
+          sha=$(git -C .baseline rev-parse HEAD)
+          settings=.agents/settings.yml
 
           # Which skills: skills.use in the settings, then this workflow's
           # input, then all the baseline has. The `project` skill is the
@@ -175,38 +225,28 @@ jobs:
             exit 0
           fi
 
+          # A release names the update; any other commit, its short hash.
+          version=$(git -C .baseline describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null || true)
+          version=${version:-${sha:0:7}}
           if [ -n "$last" ] && git -C .baseline cat-file -e "$last^{commit}" 2>/dev/null; then
             changes=$(git -C .baseline log --no-merges --format='- %s (%h)' \
               "$last..HEAD" -- "${paths[@]}")
           fi
-          changes=${changes:-"See https://github.com/$BASELINE/commits/$REF/.agents/skills"}
+          changes=${changes:-"See https://github.com/$BASELINE/commits/$sha/.agents/skills"}
           printf '%s\n%s\n' "$sha" "${wanted[*]}" >"$record"
           rm -rf .baseline
 
-          branch=shared-skills
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$branch"
+          git switch -C shared-skills
           git add -A -- "${paths[@]}" "$record"
-
-          # An open PR that already holds these skills needs no new push:
-          # pushing anyway would add the same commit to it every day.
-          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
-          if [ -n "$pr" ] && git fetch -q --depth=1 origin "$branch" &&
-            git diff --cached --quiet FETCH_HEAD -- "${paths[@]}"; then
-            echo "PR #$pr already holds these skills."
-            exit 0
-          fi
-
-          git commit -m "Update the shared skills from $BASELINE@${sha:0:7}"
-          git push --force origin "$branch"
-          echo "pushed=true" >>"$GITHUB_OUTPUT"
+          git commit -q -m "Update the shared skills from $BASELINE@$version"
 
           if [ -n "$gone" ]; then
             gone=" No longer used here, and removed:$gone."
           fi
-          body=$(cat <<EOF
-          The shared skills (${wanted[*]}) as they are in $BASELINE at ${sha:0:7}.$gone
+          cat >"$RUNNER_TEMP/shared-skills.md" <<EOF
+          The shared skills (${wanted[*]}) as they are in $BASELINE at $version.$gone
 
           What changed there since the last update:
 
@@ -216,14 +256,38 @@ jobs:
           A change that undoes something means a shared skill was edited in this
           repo: make that edit in the baseline or in the \`project\` skill instead.
           EOF
-          )
+          echo "changed=true" >>"$GITHUB_OUTPUT"
+      - name: Push the update and open a PR
+        id: push
+        if: steps.copy.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The checkout kept no credentials, so git gets them here only.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git() { command git -c "http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" "$@"; }
+          branch=shared-skills
+
+          # An open PR that already holds these skills needs no new push:
+          # pushing anyway would add the same commit to it every day.
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
+          if [ -n "$pr" ] && git fetch -q --depth=1 origin "$branch" &&
+            git diff --quiet FETCH_HEAD HEAD -- .agents/skills ':!.agents/skills/.baseline'; then
+            echo "PR #$pr already holds these skills."
+            exit 0
+          fi
+
+          git push -q --force origin "$branch"
+          echo "pushed=true" >>"$GITHUB_OUTPUT"
+          body=$RUNNER_TEMP/shared-skills.md
           if [ -z "$pr" ]; then
-            gh pr create --head "$branch" --title "Update the shared skills" --body "$body"
+            gh pr create --head "$branch" --title "Update the shared skills" --body-file "$body"
           else
-            gh pr edit "$pr" --body "$body"
+            gh pr edit "$pr" --body-file "$body"
           fi
       - name: Start the checks on the update PR
-        if: steps.sync.outputs.pushed == 'true'
+        if: steps.push.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

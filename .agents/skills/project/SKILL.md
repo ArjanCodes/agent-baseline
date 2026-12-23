@@ -15,8 +15,9 @@ Rust, in `cli/`.
 - The shared skills are edited here: every skill but this one. The rule
   in the `guidelines` skill against editing them holds in every other
   repo.
-- A change to a shared skill reaches every repo that syncs within a day
-  of its merge, with no release in between. So a skill never asks for
+- A change to a shared skill reaches the repos that sync from `main`
+  within a day of its merge, and those that pin a release with the next
+  release they take. So a skill never asks for
   something those repos can't get yet, such as a tool without a release.
 - A shared skill works in any repo. It names no language, framework or
   coding agent, and asks the `project` skill for what differs per
@@ -75,7 +76,10 @@ CI runs these too. Run the ones for the parts you touched.
 - `sync-skills.yml` runs in every repo that calls it, with the right to
   write its contents, PRs and actions. Can a setting, a skill's name or
   a ref make it write outside `.agents/skills/`, or merge a PR it did
-  not open?
+  not open? Does code from the baseline checkout run in the `sync` job,
+  or the token reach a step that doesn't talk to GitHub?
+- Every action a workflow uses is pinned to a commit, with its version
+  as a comment. Dependabot proposes the next one.
 - The skills are instructions agents follow, and their scripts are
   commands agents run, in every repo that syncs. Does a change let more
   merge without review there, or let an agent do more than before?
@@ -86,8 +90,22 @@ CI runs these too. Run the ones for the parts you touched.
 
 ## Release
 
-- Nothing is released from here yet, so never tag.
-- The skills have no versions: repos take them from `main`.
+- The skills are released as `vX.Y.Z`, by the `release` skill. The
+  release workflow is `release.yml`: on a tag on `main`, it makes the
+  GitHub release from that version's section of `CHANGELOG.md`.
+- What counts for the version is what changes for the repos that sync:
+  the shared skills, their scripts and settings, `sync-skills.yml`,
+  `AGENTS.md`, `CLAUDE.md` and `bin/install.sh`. A change to `cli/`
+  alone is no release of the skills.
+- **Major** when a repo that syncs must change something to keep working:
+  a setting renamed or with a new meaning, a script's path or arguments,
+  what `sync-skills.yml` needs from its caller.
+- A repo pins `uses: …/sync-skills.yml@<commit> # vX.Y.Z`, and without
+  `skills.ref` the skills come from that commit: a release is the
+  workflow and the skills together.
+- Published releases are immutable once the repo turns that on: a
+  release that went wrong gets the next patch version, never the same
+  number again.
 - The tool gets its own releases, tagged `cli-vX.Y.Z`, so a tag of the
   tool is not taken for a version of the skills. Its release workflow
   does not exist yet.
