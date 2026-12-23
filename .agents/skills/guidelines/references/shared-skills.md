@@ -22,7 +22,9 @@ setup names the skills on the workflow's `skills` line instead.
   a script keeps its name, path and arguments. A breaking change gets a
   new name, not a rename.
 - **The update PR** ("Update the shared skills") comes once a day when the
-  baseline changed. Check that it does not clash with the `project`
+  baseline changed, and right after the pin or the settings change on
+  `main`, when the workflow has the `push` trigger from the baseline's
+  README. Check that it does not clash with the `project`
   skill, and merge when the maintainer asks. A diff that undoes something
   means a shared skill was edited here: move that edit first.
 - **With `skills.updates: merge`**, the workflow merges that PR itself once

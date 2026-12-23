@@ -140,7 +140,14 @@ The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](C
    on:
      schedule:
        - cron: "0 6 * * *"
+     push:
+       branches: [main]
+       paths:
+         - .github/workflows/shared-skills.yml
+         - .agents/settings.yml
      workflow_dispatch:
+
+   concurrency: shared-skills
 
    jobs:
      sync:
@@ -152,6 +159,8 @@ The baseline has releases, tagged `vX.Y.Z`, with their notes in [CHANGELOG.md](C
    ```
 
    Put in the latest release and its commit, which `gh api repos/ArjanCodes/agent-baseline/commits/vX.Y.Z --jq .sha` prints. The comment names the release for you and for Dependabot (below). A tag (`@vX.Y.Z`) would also work, but a tag can be moved and a commit can't.
+
+   It runs once a day, and right after a change to this file or to `.agents/settings.yml` lands on `main` (use your `branch` if that is another). So the skills PR follows a merged Dependabot PR within minutes, and a skill you add to `skills.ignore` goes at once. `concurrency` keeps two runs from pushing the same branch at the same time.
 
    It takes every shared skill from that commit, unless `skills` in `.agents/settings.yml` says otherwise: `ignore` for the ones you dropped, `baseline` for your own fork, `ref` for another branch, tag or commit to take the skills from. A workflow from before the settings, with a `skills:` line, keeps working; the settings win where both say something.
 
