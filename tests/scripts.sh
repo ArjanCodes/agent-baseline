@@ -79,6 +79,8 @@ for bad in 'branch: "a b"' 'merge-method: fast' 'skills:\n  updates: merg' 'unat
   printf '%b\n' "$bad" >.agents/settings.yml
   check "settings: fails rather than use a default ($(printf '%b' "$bad" | tr '\n' ' '))" '! sh "$skills/guidelines/settings.sh" merge-method >/dev/null 2>"$tmp/settings.err" && grep -q "fix" "$tmp/settings.err"'
 done
+printf 'involvement:\n  review: all-but-low-risk\n' >.agents/settings.yml
+check "settings: the old all-but-low-risk names what to use instead" '! sh "$skills/guidelines/settings.sh" involvement.review >/dev/null 2>"$tmp/settings.err" && grep -q "Use on-pr" "$tmp/settings.err"'
 mkdir -p .github/workflows && printf 'on: pull_request\n' >.github/workflows/ci.yml
 printf 'involvement:\n  merge: maintainers\n' >.agents/settings.yml
 stub 'case $1$2 in prchecks) echo "build pass";; esac'
