@@ -138,7 +138,7 @@ repo merge
 mkdir -p .agents .github/workflows
 printf 'on:\n  pull_request:\n' >.github/workflows/ci.yml
 printf 'merge-method: squash\n' >.agents/settings.yml
-checks_stub='case $1$2 in prchecks) case "$*" in *--json*) cat "$tmp/checks.json";; *) echo "build pass";; esac;; esac'
+checks_stub='case $1$2 in prchecks) case "$*" in *--json*) cat "$tmp/checks.json";; *) echo "build pass";; esac;; prview) echo "{\"headRefName\":\"topic\",\"baseRefName\":\"main\"}";; esac'
 printf '[{"name":"build","state":"SUCCESS","bucket":"pass","link":"https://github.com/o/r/actions/runs/11/job/1"},{"name":"docs","state":"SKIPPED","bucket":"skipping","link":"https://github.com/o/r/actions/runs/12/job/2"}]\n' >"$tmp/checks.json"
 stub "$checks_stub"
 sh "$skills/guidelines/merge.sh" 7 >/dev/null
@@ -153,7 +153,7 @@ rm -f "$tmp/seen"
 stub 'case $1$2 in prchecks) [ ! -f "$tmp/seen" ] || exit 1; : >"$tmp/seen"; echo "build pending";; esac'
 check "merge: refuses when the checks were there and can no longer be read" '! sh "$skills/guidelines/merge.sh" 7 >/dev/null 2>&1 && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'merge-method: merge\n' >.agents/settings.yml
-topic_pr='case $1$2 in prview) echo "{\"headRefName\":\"topic\"}";; esac'
+topic_pr='case $1$2 in prview) echo "{\"headRefName\":\"topic\",\"baseRefName\":\"main\"}";; esac'
 stub "$topic_pr"
 for on in 'on:
   pull_request:' 'on: [push, pull_request]' 'on: pull_request_target' 'on: push' 'on:
@@ -196,8 +196,38 @@ rm .agents/settings.yml
 printf 'on:\n  workflow_dispatch:\n' >.github/workflows/ci.yml
 check "merge: refuses when no check starts and yq is not there to read the workflows" '! MERGE_WAIT=0 PATH=$tmp/bin:$tmp/noyq /bin/sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>"$tmp/merge.err" && grep -q "yq (github.com/mikefarah/yq) is missing" "$tmp/merge.err" && ! grep -q "pr merge" "$tmp/gh.log"'
 printf 'on:\n  workflow_dispatch:\n  schedule:\n    - cron: "0 6 * * *"\n' >.github/workflows/ci.yml
+stub "$topic_pr"
 MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null
 check "merge: merges a PR when no workflow runs on PRs or pushes" 'grep -qx "pr merge 8 --merge --delete-branch" "$tmp/gh.log"'
+# PRs 9 and 10 are stacked on PR 8. $tmp/fails holds the call that fails.
+stacked_prs='
+case "$*" in "$(cat "$tmp/fails")"*) exit 1;; esac
+case $1$2 in
+  prview) cat "$tmp/pr.json";;
+  prlist) case "$*" in *"--base topic "*) echo "[{\"number\":9},{\"number\":10}]";; *) echo "[]";; esac;;
+esac'
+stacked() {
+  echo "$1" >"$tmp/fails"
+  printf '{"headRefName":"topic","baseRefName":"dev","isCrossRepository":%s,"state":"%s"}\n' "$2" "$3" >"$tmp/pr.json"
+  stub "$stacked_prs"
+  MERGE_WAIT=0 sh "$skills/guidelines/merge.sh" 8 >/dev/null 2>"$tmp/merge.err"
+  code=$?
+  calls=$(grep -E "^pr (edit|merge)" "$tmp/gh.log" | tr '\n' ';')
+}
+moved='pr edit 9 --base dev;pr edit 10 --base dev;'
+back='pr edit 9 --base topic;pr edit 10 --base topic;'
+stacked none false OPEN
+check "merge: moves the PRs stacked on the PR to its base before it deletes the branch" '[ "$code" = 0 ] && [ "$calls" = "${moved}pr merge 8 --merge --delete-branch;" ]'
+stacked "pr merge" false OPEN
+check "merge: moves the stacked PRs back when the merge fails" '[ "$code" = 1 ] && [ "$calls" = "${moved}pr merge 8 --merge --delete-branch;$back" ]'
+stacked "pr merge" false MERGED
+check "merge: leaves the stacked PRs moved when only a step after the merge fails" '[ "$code" = 1 ] && [ "$calls" = "${moved}pr merge 8 --merge --delete-branch;" ]'
+stacked "pr edit 10 --base dev" false OPEN
+check "merge: does not merge when a stacked PR can't be moved" '[ "$code" = 1 ] && [ "$calls" = "$moved$back" ] && grep -q "#10" "$tmp/merge.err"'
+stacked "pr list" false OPEN
+check "merge: does not merge when the stacked PRs can't be read" '[ "$code" = 1 ] && [ -z "$calls" ] && [ -s "$tmp/merge.err" ]'
+stacked none true OPEN
+check "merge: leaves PRs alone whose base only shares its name with a fork's branch" '[ "$code" = 0 ] && [ "$calls" = "pr merge 8 --merge --delete-branch;" ]'
 printf 'on:\n  pull_request:\n' >.github/workflows/ci.yml
 printf 'involvement:\n  merge: maintainer\n' >.agents/settings.yml
 stub ''

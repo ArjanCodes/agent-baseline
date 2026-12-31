@@ -176,7 +176,8 @@ looks at the work and who merges it.
   rule says to merge, say the PR is ready.
 - **To merge:** `sh .agents/skills/guidelines/merge.sh <number>`. It
   waits for the checks and merges only when all pass. When one fails,
-  fix it and run it again. Unattended work follows `unattended-work`.
+  fix it and run it again. PRs stacked on this one move to its base, so
+  they stay open. Unattended work follows `unattended-work`.
 
 ## Gotchas
 

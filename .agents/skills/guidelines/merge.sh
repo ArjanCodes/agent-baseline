@@ -13,6 +13,7 @@
 # timed out, stale) or is missing, or the checks, the settings or a
 # workflow can't be read, and 2 when involvement.merge is maintainer:
 # then the maintainer merges.
+# Open PRs with the PR's branch as their base move to the PR's own base.
 # shellcheck source=.agents/skills/guidelines/setup.sh
 . "$(dirname "$0")/../guidelines/setup.sh"
 dir=$(dirname "$0")
@@ -79,4 +80,36 @@ if [ "$checks" = yes ]; then
     exit 1
   fi
 fi
-gh pr merge "$pr" "--$method" --delete-branch
+
+# GitHub closes a PR when its base branch is deleted, so the open PRs stacked
+# on this one move to its base first. A fork's branch is no base here.
+branches=$(gh pr view "$pr" --json headRefName,baseRefName,isCrossRepository \
+  --jq 'if .isCrossRepository then "fork" else "\(.headRefName) \(.baseRefName)" end') && [ -n "$branches" ] || {
+  echo "The branches of PR #$pr could not be read, so it is not merged: run this again." >&2
+  exit 1
+}
+stacked=
+if [ "$branches" != fork ]; then
+  head=${branches% *}
+  base=${branches#* }
+  stacked=$(gh pr list --base "$head" --state open --limit 1000 --json number --jq '.[].number') || {
+    echo "The PRs stacked on PR #$pr could not be read, so it is not merged: run this again." >&2
+    exit 1
+  }
+fi
+move_back() {
+  for number in $stacked; do
+    gh pr edit "$number" --base "$head" >/dev/null || echo "Set the base of PR #$number back to $head by hand." >&2
+  done
+}
+for number in $stacked; do
+  gh pr edit "$number" --base "$base" >/dev/null || {
+    echo "PR #$number is stacked on PR #$pr and could not be moved to $base. Deleting the branch would close it, so PR #$pr is not merged." >&2
+    move_back
+    exit 1
+  }
+done
+gh pr merge "$pr" "--$method" --delete-branch && exit 0
+# It can also fail after the merge, on deleting the branch: then they stay.
+[ -z "$stacked" ] || [ "$(gh pr view "$pr" --json state --jq .state)" != OPEN ] || move_back
+exit 1
